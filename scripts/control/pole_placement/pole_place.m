@@ -7,16 +7,31 @@
 %                poles if zeta > 1)   and   -lambda (integral action)
 %   integral   : lambda = ifac*zeta*wn, a multiple of the real part of the pair (as pp_tune)
 %   observer   : -obs_factor x fastest controller pole, never faster than obs_max
+% TWO WAYS to give the poles (section 1):
+%   mode = 'params' : wn, zeta, ifac (+ obs_factor) -> the poles above, same on both motors
+%   mode = 'poles'  : the 3 controller poles directly, one set PER MOTOR (e.g. copied from
+%                     design A / design B / explore_poles); the observer still follows
+%                     obs_factor x fastest pole of each motor
 % The requirements are only CHECKED (table, * = not met): the poles stay as written here.
 % Gains, checks and Simulink variables are computed by pp_core.m, the same function used by
 % pp_tune.m: the tuned design and the final design are computed by the same code.
 
 clear; clc; close all
 here = fileparts(mfilename('fullpath'));
+addpath(fullfile(here, 'utils'));                % pp_core.m is there
 run(fullfile(here, '..', '..', 'parameters.m'));   % motor models, limits, simulated plant
 
 %% 1. Settings (the only lines to change)
 traj_id = 7;                     % path read by the model (traj_select.m), 7 = traj_sequence
+mode    = 'params';              % 'params' = wn, zeta, ifac below;  'poles' = p_3165, p_3166
+
+% ---- mode 'poles': one set of 3 controller poles per motor [rad/s] ----
+% (one complex pair + one real pole, or three real poles; can differ between the motors)
+% (example: the same design as the params below, wn 24 z1.1 i0.5 -> pair -15.4, -37.4, lambda 13.2)
+p_3165 = [-15.4, -37.4, -13.2];
+p_3166 = [-15.4, -37.4, -13.2];
+
+% ---- mode 'params' (and observer factor for both modes) ----
 
 % design parameters: copy them from the design chosen by pp_tune_analyze
 % (label wn<wn> z<zeta> i<ifac> obs<obs_factor>, e.g. wn20 z1.2 i0.7 obs3)
@@ -40,13 +55,24 @@ cfg.w_noise = 100;               % [rad/s] chatter = largest controller gain abo
 lim    = [4.8;    % [V]     peak voltage on the test step (80 % of Vmax: disturbance margin)
           45;     % [deg]   phase margin, with the delay Td
           1.6;    % [-]     Ms = peak of |1/(1+L)|, with the delay Td (GM >= 2.7, PM >= 36 deg)
-          0.1;    % [V]     chatter: voltage jump from one encoder count (vibrations)
+          0.25;   % [V]     chatter: voltage jump from one encoder count (same as pp_tune)
           10;     % [rad/s] slowest pole
-          40];    % [rad/s] crossover wc (|L| = 1), with the delay Td: upper limit.
+          40;     % [rad/s] crossover wc (|L| = 1), with the delay Td: upper limit.
                   %         Above ~40 rad/s the loop relies on the model beyond the
                   %         mechanical pole 1/tau (~26 rad/s) and amplifies encoder noise
+          6];     % [dB]    gain margin, with the delay Td (Ms <= 1.6 already gives >= 8.5 dB)
 
 %% 2. Design (controller model = plant of parameters.m) and Simulink variables
+if strcmp(mode, 'poles')
+    des.p = [p_3165(:), p_3166(:)];          % 3 x 2, one column per motor (pp_core uses these)
+    for i = 1:2                              % theory check: stable, complex poles in pairs
+        if numel(des.p(:, i)) ~= 3 || any(real(des.p(:, i)) >= 0) || abs(sum(imag(des.p(:, i)))) > 1e-9
+            error('pole_place: each motor needs 3 stable poles, complex ones with their conjugate.');
+        end
+    end
+elseif ~strcmp(mode, 'params')
+    error('pole_place: mode must be ''params'' or ''poles''.');
+end
 [res, ctrl] = pp_core([k_3165_plant, k_3166_plant], [tau_3165_plant, tau_3166_plant], des, cfg);
 mots = {'3165', '3166'};
 
@@ -58,20 +84,26 @@ for i = 1:2
     assignin('base', ['kd_' mots{i}], 0);
 end
 
-%% 3. Crossover frequency wc (6th requirement)
+%% 3. Crossover frequency wc (6th requirement) and gain margin GM (7th)
 % Loop opened at the motor input, L = -Cy*G, with the delay Td (same loop as PM and Ms in
 % pp_core). wc is where |L(j wc)| = 1: roughly the closed-loop bandwidth of the joint.
 for i = 1:2
     G = ss(ctrl(i).A, ctrl(i).B, [1, 0], 0);   G.InputDelay = cfg.Td;
-    [~, ~, ~, res(6, i)] = margin(-ctrl(i).Cy*G);          % 4th output = gain crossover
+    [gm, ~, ~, res(6, i)] = margin(-ctrl(i).Cy*G);         % 4th output = gain crossover
+    res(7, i) = 20*log10(gm);                              % [dB]
 end
 
 %% 4. Table (* = not met)
 lab    = {'peak voltage [V]', 'phase margin [deg]', 'Ms [-]', 'chatter [V]', ...
-          'slowest pole [rad/s]', 'crossover wc [rad/s]'};
-is_min = [false; true; false; false; true; false];   % true = the value must be ABOVE the limit
-fprintf('pole_place: wn %g rad/s, zeta %g, lambda = %g x zeta*wn = %.2f rad/s, observer %s x\n\n', ...
-        des.wn, des.zeta, des.ifac, des.lambda, mat2str(des.obs_factor.'));
+          'slowest pole [rad/s]', 'crossover wc [rad/s]', 'gain margin [dB]'};
+is_min = [false; true; false; false; true; false; true];   % true = the value must be ABOVE the limit
+if strcmp(mode, 'params')
+    fprintf('pole_place (params): wn %g rad/s, zeta %g, lambda = %g x zeta*wn = %.2f rad/s, observer %s x\n\n', ...
+            des.wn, des.zeta, des.ifac, des.lambda, mat2str(des.obs_factor.'));
+else
+    fprintf('pole_place (poles): poles given per motor, observer %s x fastest pole\n\n', ...
+            mat2str(des.obs_factor.'));
+end
 fprintf('%-22s %10s %9s %9s\n', 'requirement', 'limit', '3165', '3166');
 for j = 1:numel(lim)
     if is_min(j), sgn = '>='; bad = res(j, :) < lim(j);
@@ -82,31 +114,51 @@ for j = 1:numel(lim)
             res(j, 1), mark{1}, res(j, 2), mark{2});
 end
 
-%% 5. Poles [rad/s]
+%% 5. Poles [rad/s], per motor
 % Separation principle: the closed loop has 5 poles = 3 controller poles + 2 observer poles.
-% Check: the poles of the whole loop (motor + observer + controller, delay left out) are
-% computed directly and must be the same 5 numbers.
-pp = roots([1, 2*des.zeta*des.wn, des.wn^2]);          % the pair: s^2 + 2 zeta wn s + wn^2
+% Each motor's 3 poles are also written as the pp_tune pattern (pattern() below: slowest real
+% pole = integral pole lambda, the other two = the pair), so a design found with mode 'poles'
+% can be swept with pp_tune. Check: the poles of the whole loop (motor + observer +
+% controller, delay left out) are computed directly and must be the same 5 numbers.
 fprintf('\nPOLES [rad/s]\n');
-if des.zeta < 1
-    fprintf('  controller pair  : %7.2f +- %6.2fj   (|p| = wn = %g, zeta = %g)\n', ...
-            real(pp(1)), abs(imag(pp(1))), des.wn, des.zeta);
-else                                                      % two real poles, product = wn^2
-    fprintf('  controller pair  : %7.2f  %7.2f   (real, zeta = %g, product = wn^2 = %g)\n', ...
-            real(pp(1)), real(pp(2)), des.zeta, des.wn^2);
-end
-fprintf('  integral pole    : %7.2f   (= %g x zeta*wn)\n', -des.lambda, des.ifac);
 for i = 1:2
-    po = ctrl(i).p_obs;
-    fprintf('  observer %s    : %7.2f  %7.2f    (%.1f and %.1f x wn)\n', ...
-            mots{i}, po(1), po(2), abs(po(1))/des.wn, abs(po(2))/des.wn);
-end
-for i = 1:2
+    p = ctrl(i).p;   po = ctrl(i).p_obs;
+    [wn, zeta, ifac, lam] = pattern(p);
+    pc = p(abs(imag(p)) > 1e-9);
+    fprintf('motor %s\n', mots{i});
+    if ~isempty(pc)
+        fprintf('  controller pair  : %7.2f +- %6.2fj   (wn = %.2f, zeta = %.3f)\n', ...
+                real(pc(1)), abs(imag(pc(1))), wn, zeta);
+    else
+        pr = sort(real(p), 'descend');                    % slow -> fast
+        fprintf('  controller pair  : %7.2f  %7.2f   (real, wn = %.2f, zeta = %.3f)\n', ...
+                pr(2), pr(3), wn, zeta);
+    end
+    fprintf('  integral pole    : %7.2f   (ifac = %.3f)\n', -lam, ifac);
+    fprintf('  observer         : %7.2f  %7.2f   (%.1f and %.1f x fastest pole)\n', ...
+            po(1), po(2), abs(po(1))/max(abs(p)), abs(po(2))/max(abs(p)));
+    fprintf('  pp_tune label    : wn%.4g z%.3g i%.3g obs%g\n', wn, zeta, ifac, des.obs_factor(i));
     G0   = ss(ctrl(i).A, ctrl(i).B, [1, 0], 0);           % motor model, no delay
     p_cl = pole(feedback(G0, ctrl(i).Cy, +1));             % u = Cy*y (sign inside Cy)
     [~, o] = sort(abs(p_cl));   p_cl = p_cl(o);
     txt = arrayfun(@(z) sprintf('%.1f%+.1fj', real(z), imag(z)), p_cl, 'UniformOutput', false);
-    fprintf('  closed loop %s (check): %s\n', mots{i}, strjoin(txt.', '   '));
+    fprintf('  closed loop (check): %s\n', strjoin(txt.', '   '));
 end
 
 fprintf('\nSimulink variables written. Run the model.\n');
+
+
+%% ---------------- local functions ----------------
+function [wn, zeta, ifac, lambda] = pattern(p)
+% 3 poles -> pp_tune parameters (same rule as tools/../utils/pp_pattern.m):
+%   complex pair + real pole : wn = |p_pair|, zeta = -Re/|p|, lambda = |real pole|
+%   three real poles         : lambda = slowest, pair -a, -b: wn = sqrt(a b), zeta = (a+b)/(2 wn)
+p = p(:);   isc = abs(imag(p)) > 1e-9;
+if any(isc)
+    pc = p(isc);   wn = abs(pc(1));   zeta = -real(pc(1))/wn;   lambda = abs(real(p(find(~isc, 1))));
+else
+    sp = sort(abs(real(p)));   lambda = sp(1);
+    wn = sqrt(sp(2)*sp(3));    zeta = (sp(2) + sp(3))/(2*wn);
+end
+ifac = lambda/(zeta*wn);
+end

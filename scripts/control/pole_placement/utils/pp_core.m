@@ -6,6 +6,9 @@ function [res, ctrl] = pp_core(k_m, tau_m, des, cfg)
 % INPUTS
 %   k_m, tau_m  [k_3165 k_3166], [tau_3165 tau_3166]   controller model [rad/(V s)], [s]
 %   des         .wn [rad/s], .zeta [-], .lambda [rad/s] (= ifac*zeta*wn), .obs_factor (2x1) [-]
+%               OR .p: the 3 controller poles given directly, 3x1 (both motors) or
+%               3x2 (one column per motor: column 1 = 3165, column 2 = 3166); then wn, zeta,
+%               lambda are not used. Observer and every check work the same way.
 %   cfg         .Ts, .obs_max (2x1), .Td, .beta, .R, .q, .w_noise   (see pole_place.m)
 % OUTPUTS
 %   res   5 x 2 requirement values, one column per motor:
@@ -21,14 +24,23 @@ function [res, ctrl] = pp_core(k_m, tau_m, des, cfg)
 %   Observer: eig(A - L*C) = observer poles (Ackermann on the dual system A', C').
 %   Separation principle: closed-loop poles = controller poles + observer poles.
 
-% controller poles (zeta > 1: the square root is imaginary and the pair becomes two real poles)
-p = [-des.zeta*des.wn + 1i*des.wn*sqrt(1 - des.zeta^2);
-     -des.zeta*des.wn - 1i*des.wn*sqrt(1 - des.zeta^2);
-     -des.lambda];
+% controller poles, one column per motor
+if isfield(des, 'p') && ~isempty(des.p)
+    P = des.p;                                       % poles given directly
+    if isvector(P), P = P(:); end
+    if size(P, 2) == 1, P = [P, P]; end              % same poles on both motors
+else
+    % zeta > 1: the square root is imaginary and the pair becomes two real poles
+    p = [-des.zeta*des.wn + 1i*des.wn*sqrt(1 - des.zeta^2);
+         -des.zeta*des.wn - 1i*des.wn*sqrt(1 - des.zeta^2);
+         -des.lambda];
+    P = [p, p];
+end
 mots = {'3165', '3166'};
 res  = zeros(5, 2);
 
 for i = 1:2
+    p = P(:, i);                                     % controller poles of this motor
     k = k_m(i);  tau = tau_m(i);
     b = -k*180/pi;                                   % output in encoder degrees (sign!)
     A = [0, 1; 0, -1/tau];   B = [0; b/tau];   C = [1, 0];
@@ -56,7 +68,7 @@ for i = 1:2
     Tu  = Cr*feedback(1, Cy*G, +1);                         % r -> u:  Cr/(1 - Cy*G)
     upk = cfg.R*max(abs(step(Tu, 1)));                      % [V] peak on a step of R deg
     res(:, i) = [upk; PM; Ms; chat; min(abs(p))];
-    ctrl(i) = struct('Cy', Cy, 'Cr', Cr, 'A', A, 'B', B, 'p_obs', p_obs); %#ok<AGROW>
+    ctrl(i) = struct('Cy', Cy, 'Cr', Cr, 'A', A, 'B', B, 'p_obs', p_obs, 'p', p); %#ok<AGROW>
 
     % Simulink variables (names end in _3165 / _3166)
     n = mots{i};

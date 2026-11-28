@@ -1,0 +1,108 @@
+Report: pp_tune_20261127_083237.txt
+Tolerances (% of the limit): peak V -20, PM -5, Ms 0, chatter 0, slowest pole 0, wc 5, GM 0
+
+=========== ACCEPTED (requirements met within the tolerances), best first ===========
+design                       score     Ms  chat. |    PM    GM    Ms  wc [rad/s] |   joint [deg]      tip [mm]  contour [mm] HF [V]
+                                      use    use | worst  [dB] worst   min / max |   3165 / 3166     RMS / max     RMS / max       
+wn30 z1.3 i0.35 obs3          1.00    98%    94% |  53.6  11.5  1.56  41.0/ 41.6 |  0.137/ 0.160  0.457/ 2.999  0.282/ 2.574  0.073
+wn31 z1.25 i0.35 obs3         1.01    99%    91% |  52.4  11.4  1.58  40.9/ 41.5 |  0.138/ 0.161  0.461/ 3.092  0.285/ 2.574  0.072
+wn29 z1.3 i0.4 obs3           1.01    98%    90% |  52.7  11.5  1.57  40.5/ 41.1 |  0.139/ 0.163  0.465/ 3.150  0.288/ 2.574  0.072
+wn32 z1.2 i0.35 obs3          1.02   100%    87% |  51.1  11.3  1.59  40.6/ 41.2 |  0.141/ 0.163  0.467/ 3.209  0.289/ 2.574  0.070
+wn30 z1.25 i0.4 obs3          1.02    99%    87% |  51.5  11.4  1.59  40.4/ 41.0 |  0.141/ 0.163  0.468/ 3.209  0.289/ 2.574  0.070
+wn28 z1.3 i0.45 obs3          1.03    99%    86% |  52.0  11.5  1.58  39.9/ 40.4 |  0.142/ 0.165  0.472/ 3.209  0.293/ 2.574  0.070
+wn29 z1.3 i0.35 obs3          1.03    96%    86% |  54.5  11.8  1.54  39.1/ 39.7 |  0.142/ 0.165  0.472/ 3.043  0.294/ 2.574  0.071
+wn30 z1.25 i0.35 obs3         1.03    97%    84% |  53.2  11.7  1.56  39.0/ 39.6 |  0.143/ 0.166  0.476/ 3.150  0.296/ 2.574  0.070
+wn29 z1.25 i0.45 obs3         1.03   100%    83% |  50.8  11.4  1.59  39.8/ 40.4 |  0.143/ 0.166  0.477/ 3.317  0.295/ 2.574  0.068
+wn28 z1.3 i0.4 obs3           1.04    97%    82% |  53.6  11.8  1.55  38.5/ 39.1 |  0.144/ 0.167  0.479/ 3.150  0.299/ 2.574  0.069
+wn28 z1.3 i0.35 obs3          1.06    95%    80% |  55.4  12.1  1.52  37.2/ 37.8 |  0.147/ 0.170  0.489/ 3.092  0.306/ 2.574  0.068
+wn31 z1.2 i0.35 obs3          1.06    98%    81% |  51.9  11.6  1.57  38.9/ 39.4 |  0.145/ 0.169  0.483/ 3.209  0.299/ 2.696  0.068
+wn29 z1.25 i0.4 obs3          1.06    98%    80% |  52.4  11.7  1.56  38.5/ 39.1 |  0.146/ 0.169  0.485/ 3.209  0.300/ 2.696  0.068
+wn29 z1.25 i0.35 obs3         1.06    96%    78% |  54.1  12.0  1.54  37.2/ 37.8 |  0.148/ 0.172  0.493/ 3.150  0.308/ 2.574  0.067
+wn30 z1.2 i0.4 obs3           1.07    99%    78% |  51.0  11.6  1.58  38.4/ 38.9 |  0.147/ 0.170  0.489/ 3.269  0.304/ 2.696  0.067
+wn28 z1.25 i0.45 obs3         1.07    98%    76% |  51.7  11.7  1.57  37.9/ 38.5 |  0.149/ 0.171  0.492/ 3.317  0.307/ 2.696  0.067
+wn30 z1.2 i0.35 obs3          1.10    97%    75% |  52.7  11.8  1.55  37.1/ 37.7 |  0.150/ 0.173  0.498/ 3.317  0.311/ 2.883  0.066
+wn29 z1.2 i0.45 obs3          1.10    99%    74% |  50.3  11.6  1.59  37.8/ 38.4 |  0.150/ 0.174  0.500/ 3.335  0.311/ 2.883  0.064
+wn28 z1.25 i0.4 obs3          1.11    96%    74% |  53.2  11.9  1.54  36.7/ 37.2 |  0.151/ 0.174  0.502/ 3.317  0.314/ 2.883  0.065
+wn29 z1.2 i0.4 obs3           1.12    98%    71% |  51.8  11.8  1.56  36.6/ 37.2 |  0.153/ 0.176  0.507/ 3.335  0.318/ 2.883  0.064
+wn28 z1.25 i0.35 obs3         1.12    95%    71% |  54.9  12.2  1.52  35.4/ 36.0 |  0.154/ 0.177  0.510/ 3.303  0.321/ 2.883  0.065
+wn29 z1.2 i0.35 obs3          1.13    96%    69% |  53.5  12.1  1.53  35.4/ 35.9 |  0.155/ 0.179  0.514/ 3.335  0.324/ 2.883  0.064
+wn28 z1.2 i0.45 obs3          1.13    98%    68% |  51.1  11.8  1.57  36.0/ 36.6 |  0.156/ 0.179  0.517/ 3.529  0.324/ 2.883  0.063
+wn28 z1.2 i0.4 obs3           1.15    96%    66% |  52.6  12.1  1.54  34.9/ 35.4 |  0.158/ 0.183  0.525/ 3.335  0.330/ 2.883  0.062
+wn28 z1.2 i0.35 obs3          1.16    95%    63% |  54.3  12.4  1.51  33.6/ 34.2 |  0.161/ 0.185  0.533/ 3.335  0.337/ 2.883  0.063
+
+=========== REJECTED (excess over the limit; PM, Ms, wc of the worst motor) ===========
+wn32 z1.25 i0.35 obs3        PM  51.6  GM  11.2  Ms 1.60  wc  42.7- 43.3 | crossover +8.2%
+wn31 z1.3 i0.35 obs3         PM  52.8  GM  11.2  Ms 1.58  wc  42.9- 43.5 | chatter +1.6%, crossover +8.8%
+wn32 z1.3 i0.35 obs3         PM  51.9  GM  11.0  Ms 1.61  wc  44.8- 45.4 | Ms +0.4%, chatter +9.2%, crossover +13.5%
+wn31 z1.2 i0.4 obs3          PM  50.2  GM  11.3  Ms 1.60  wc  40.2- 40.7 | Ms +0.2%
+wn32 z1.2 i0.4 obs3          PM  49.5  GM  11.1  Ms 1.62  wc  42.0- 42.5 | Ms +1.5%, crossover +6.3%
+wn31 z1.25 i0.4 obs3         PM  50.7  GM  11.1  Ms 1.61  wc  42.3- 42.8 | Ms +0.5%, crossover +7.1%
+wn32 z1.25 i0.4 obs3         PM  49.9  GM  10.9  Ms 1.63  wc  44.1- 44.7 | Ms +1.9%, chatter +1.6%, crossover +11.8%
+wn30 z1.3 i0.4 obs3          PM  51.9  GM  11.2  Ms 1.59  wc  42.4- 43.0 | crossover +7.5%
+wn31 z1.3 i0.4 obs3          PM  51.0  GM  11.0  Ms 1.62  wc  44.4- 45.0 | Ms +1.0%, chatter +5.2%, crossover +12.4%
+wn32 z1.3 i0.4 obs3          PM  50.2  GM  10.7  Ms 1.64  wc  46.3- 46.9 | Ms +2.4%, chatter +13.2%, crossover +17.3%
+wn30 z1.2 i0.45 obs3         PM  49.6  GM  11.3  Ms 1.61  wc  39.6- 40.2 | Ms +0.6%
+wn31 z1.2 i0.45 obs3         PM  48.8  GM  11.0  Ms 1.63  wc  41.5- 42.0 | Ms +2.0%
+wn32 z1.2 i0.45 obs3         PM  48.0  GM  10.8  Ms 1.66  wc  43.3- 43.8 | Ms +3.4%, crossover +9.5%
+wn30 z1.25 i0.45 obs3        PM  50.0  GM  11.1  Ms 1.61  wc  41.7- 42.3 | Ms +0.9%, crossover +5.7%
+wn31 z1.25 i0.45 obs3        PM  49.2  GM  10.9  Ms 1.64  wc  43.6- 44.2 | Ms +2.4%, crossover +10.4%
+wn32 z1.25 i0.45 obs3        PM  48.4  GM  10.6  Ms 1.66  wc  45.5- 46.1 | Ms +3.8%, chatter +5.2%, crossover +15.2%
+wn29 z1.3 i0.45 obs3         PM  51.2  GM  11.2  Ms 1.60  wc  41.8- 42.4 | crossover +6.0%
+wn30 z1.3 i0.45 obs3         PM  50.3  GM  11.0  Ms 1.62  wc  43.8- 44.4 | Ms +1.4%, chatter +0.8%, crossover +11.0%
+wn31 z1.3 i0.45 obs3         PM  49.4  GM  10.7  Ms 1.65  wc  45.8- 46.4 | Ms +2.9%, chatter +8.8%, crossover +15.9%
+wn32 z1.3 i0.45 obs3         PM  48.6  GM  10.4  Ms 1.67  wc  47.8- 48.4 | Ms +4.4%, chatter +17.2%, crossover +20.9%
+
+Best: wn30 z1.3 i0.35 obs3  (score 1.00; uses 98 % of the Ms limit and 94 % of the chatter limit)
+Score: 1.00 = best of the accepted designs on joint error, tip RMS, contour RMS and max.
+
+Check of the best design (worst motor):
+  PM =  53.6 deg     target >= 45        ok
+  GM =  11.5 dB      target >= 6         ok
+  Ms =  1.56         target <= 1.6       ok
+  wc = 41.0-41.6 rad/s  window [20, 40]  NOT met
+Best design inside the PM / Ms / wc targets: wn29 z1.3 i0.35 obs3  (score 1.03, PM 54.5 deg, Ms 1.54, wc 39.1-39.7 rad/s)
+
+
+#################### FINAL REPORT ####################
+
+a) BEST FOR EACH OBSERVER OPTION (score among the accepted designs)
+   observer best design                  score |    PM    Ms  wc [rad/s] | accepted
+   3x       wn30 z1.3 i0.35 obs3          1.00 |  53.6  1.56  41.0/ 41.6 | 25 of 45
+
+b) BEST FOR EACH REQUIREMENT (worst motor) AND EACH METRIC
+   peak voltage [V]         lowest       2.103   wn28 z1.2 i0.35 obs3
+   phase margin [deg]       highest     55.409   wn28 z1.3 i0.35 obs3
+   Ms [-]                   lowest       1.514   wn28 z1.2 i0.35 obs3
+   chatter [V]              lowest       0.158   wn28 z1.2 i0.35 obs3
+   slowest pole [rad/s]     highest     15.564   wn29 z1.2 i0.45 obs3
+   crossover wc [rad/s]     highest     41.585   wn30 z1.3 i0.35 obs3
+   gain margin [dB]         highest     12.394   wn28 z1.2 i0.35 obs3
+   joint error RMS [deg]    lowest       0.148   wn30 z1.3 i0.35 obs3
+   tip tracking RMS [mm]    lowest       0.457   wn30 z1.3 i0.35 obs3
+   tip tracking max [mm]    lowest       2.999   wn30 z1.3 i0.35 obs3
+   contour RMS [mm]         lowest       0.282   wn30 z1.3 i0.35 obs3
+   contour max [mm]         lowest       2.574   wn30 z1.3 i0.35 obs3
+   HF voltage [V]           lowest       0.062   wn28 z1.2 i0.4 obs3
+
+c) OVERALL BEST WITH COHERENT MARGINS  (PM >= 45 deg, GM >= 6 dB, Ms <= 1.6, wc in [20, 40] rad/s, motor mismatch <= 15 %)
+   rank design                       score |    PM    GM    Ms  wc [rad/s]  mism. |  tip RMS [mm]  contour [mm]
+   1    wn29 z1.3 i0.35 obs3          1.03 |  54.5  11.8  1.54  39.1/ 39.7   1.5% |         0.472  0.294/ 2.574
+   2    wn30 z1.25 i0.35 obs3         1.03 |  53.2  11.7  1.56  39.0/ 39.6   1.5% |         0.476  0.296/ 2.574
+   3    wn28 z1.3 i0.4 obs3           1.04 |  53.6  11.8  1.55  38.5/ 39.1   1.5% |         0.479  0.299/ 2.574
+
+   >>> OVERALL BEST: wn29 z1.3 i0.35 obs3  -> copy wn, zeta, lambda = ifac*zeta*wn and the observer
+       factor into pole_place.m (lambda in rad/s, see the ==== line of the report).
+
+d) BEST FOR CONTOUR, SMOOTH MOTION  (wc in [25, 38] rad/s, chatter <= 0.15 V, observer pole <= 200 rad/s, HF voltage <= 1.5 x best)
+   no accepted design meets all these targets: ranking all the accepted ones.
+   Lower wn or zeta (crossover, fastest pole) or use a slower observer (chatter).
+   rank design                       score |  wc [rad/s]    PM  chat.  p fast   p obs p slow |  contour [mm] HF [V]
+                                           |   min / max [deg]    [V] [rad/s] [rad/s] [rad/s] |     max / RMS       
+   1    wn29 z1.25 i0.45 obs3         1.05 |  39.8/ 40.4  50.8  0.208    58.0   174.0   14.5 |  2.574/ 0.295  0.068
+   2    wn32 z1.2 i0.35 obs3          1.05 |  40.6/ 41.2  51.1  0.218    59.6   178.9   13.4 |  2.574/ 0.289  0.070
+   3    wn30 z1.25 i0.4 obs3          1.05 |  40.4/ 41.0  51.5  0.218    60.0   180.0   15.0 |  2.574/ 0.289  0.070
+
+   >>> BEST FOR CONTOUR: wn29 z1.25 i0.45 obs3  (contour max 2.574 mm, RMS 0.295 mm, tip RMS 0.477 mm)
+       score 1.00 = lowest contour max, contour RMS and HF voltage of this list.
+
+Report saved in C:\Users\ricca\Desktop\aclab\matlab\scripts\control\pole_placement\..\..\..\data\sim\analysis_pp_tune_20261127_083237.txt
