@@ -1,0 +1,10 @@
+controller,group,trk_rms_mm,trk_max_mm,con_rms_mm,con_max_mm,joint_rms_deg,u_max_V,sat_pc,u_hf_rms_V
+"PID + feedforward (sim)","quadrato",1.87596,13.221,0.418543,3.67959,0.118535,2.99583,0,0.16882
+"PID + feedforward (sim)","rombo",0.38828,3.6222,0.222866,2.184,0.0777977,1.60839,0,0.13909
+"PID + feedforward (sim)","cerchio",1.46165,12.5339,0.961784,10.1414,0.100819,3.81037,0,0.153851
+"Pole placement + observer (sim)","quadrato",0.299544,0.975389,0.230171,0.80548,0.0988125,1.80756,0,0.0159432
+"Pole placement + observer (sim)","rombo",0.230579,0.895306,0.141055,0.716188,0.0752012,1.54445,0,0.014225
+"Pole placement + observer (sim)","cerchio",0.229132,0.957523,0.191669,0.955828,0.0693777,1.68558,0,0.0146022
+"LQG (Kalman + LQR) (sim)","quadrato",0.087746,0.275078,0.0592338,0.185262,0.0280711,2.04653,0,0.0190126
+"LQG (Kalman + LQR) (sim)","rombo",0.0852785,0.312091,0.0584738,0.234041,0.026995,1.71909,0,0.0161357
+"LQG (Kalman + LQR) (sim)","cerchio",0.0878451,0.281006,0.059285,0.215467,0.0276317,1.92302,0,0.0191742
