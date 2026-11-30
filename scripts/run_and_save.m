@@ -1,4 +1,4 @@
-function tag = run_and_save(model, do_run)
+function fname = run_and_save(model, do_run)
 % RUN_AND_SAVE  Runs a Simulink model (or collects the data of a real run)
 % and saves every To Workspace signal as  <signal>_<model>_<yyyymmdd>_<HHMMSS>_traj<id>
 % both in the base workspace and in <repo>/data/sim/<model>_<yyyymmdd>_<HHMMSS>_traj<id>.mat
@@ -20,7 +20,9 @@ function tag = run_and_save(model, do_run)
 %
 % Example of created variables (traj_id = 7):
 %   xc_des_Model_pp_obs_20261124_170512_7,  xc_sim_Model_pp_obs_20261124_170512_traj7, ...
-% The returned tag is '<model>_<yyyymmdd>_<HHMMSS>_<traj_id>'. The file also holds traj_id.
+% The file name (returned) is '<model>_<run_label>_<yyyymmdd>_<HHMMSS>_<traj_id>' (without
+% <run_label> if run_label is empty or missing). The file also holds traj_id and traj (the
+% trajectory with its laps, if it is in the workspace).
 
     % char(): a "string" input (double quotes) would turn [model '_' stamp] into a string
     % ARRAY of 3 pieces, and a struct field name must be one piece of text
@@ -121,6 +123,7 @@ function tag = run_and_save(model, do_run)
     end
     S.run_tag = tag;
     if ~isempty(traj_id), S.traj_id = traj_id; end         % path of the run
+    if evalin('base', 'exist(''traj'', ''var'')'), S.traj = evalin('base', 'traj'); end   % laps
     fprintf('  + %d gains/parameters: %s\n', numel(vars), strjoin(vars(:)', ' '));
 
     % <repo>/data/sim, wherever this file is: go up until a folder with 'data'
@@ -133,7 +136,13 @@ function tag = run_and_save(model, do_run)
     if is_real, sub = 'lab'; else, sub = 'sim'; end   % bench (QUARC) or simulation
     folder = fullfile(root, 'data', sub);
     if ~isfolder(folder), mkdir(folder); end
-    file = fullfile(folder, [tag '.mat']);
+    % file name with the label of the run (run_label), e.g. CNC_pid_ff_wc30_20261130_151947_7
+    fname = tag;
+    if evalin('base', 'exist(''run_label'', ''var'')')
+        label = regexprep(char(evalin('base', 'run_label')), '[^A-Za-z0-9-]+', '_');
+        if ~isempty(label), fname = [model '_' label '_' stamp]; end
+    end
+    file = fullfile(folder, [fname '.mat']);
     save(file, '-struct', 'S');
     fprintf('Saved %d variables in %s\n', numel(fieldnames(S)), file);
 end

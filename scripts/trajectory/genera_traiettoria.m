@@ -9,7 +9,8 @@ function traj = genera_traiettoria(nome, varargin)
 %   e la tabella delle fasi (giri, figure, spostamenti) usata da analizza_prova.
 %
 %   NOMI DISPONIBILI (genera_traiettoria('elenco') li stampa):
-%     'prova_finale'        quadrato, rombo, cerchio, otto: 5 giri ciascuno, periodi 8 6 4 3 2 s (103.5 s)
+%     'prova_finale'        quadrato, rombo, cerchio, otto: 5 giri ciascuno a velocita' 1/5 ... 5/5
+%                           della massima; ultimo giro con feedforward ~6 V (47.5 s)
 %     'saturazione_figure'  come prova_finale ma con giri veloci che superano i 6 V (25.25 s)
 %     'saturazione_assi'    spostamenti punto-punto sempre piu' veloci su Y, X e diagonale (43.6 s)
 %     'raccolta_dati'       traiettoria ricca per stimare il Kalman (121.7 s)
@@ -57,8 +58,11 @@ switch lower(nome)
 
     % ------------------------------------------------------------------
     case 'prova_finale'
-        descr = 'Prova finale: quadrato, rombo, cerchio e otto, 5 giri ciascuno, periodi 8 6 4 3 2 s';
-        [S, info] = figure_in_sequenza(S, c, [8 6 4 3 2], [8 6 4 3 2], [8 6 4 3 2], 0, [8 6 4 3 2]);
+        descr = 'Prova finale: quadrato, rombo, cerchio e otto, 5 giri a velocita'' crescente (ultimo ~6 V)';
+        % velocita' del giro k = k/5 della massima (periodo = T5*5/k); T5 = periodo con feedforward
+        % massimo ~6 V sul modello identificato
+        [S, info] = figure_in_sequenza(S, c, [3.75 1.9 1.25 0.95 0.75], [3.5 1.75 1.15 0.9 0.7], ...
+                                       [3.5 1.75 1.15 0.9 0.7], 0, [5 2.5 1.65 1.25 1]);
         descr = [descr info];
 
     case 'saturazione_figure'

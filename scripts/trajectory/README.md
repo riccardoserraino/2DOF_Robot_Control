@@ -17,7 +17,7 @@ velocity and acceleration at time `t`, and the Simulink models call these same f
 **Bench models (`CNC_*.slx`)**: the trajectory is `traj_ref` from `genera_traiettoria.m`, read by a
 From Workspace block and written by `setup.m` (`setup_cfg.trajectory`). Names
 (`genera_traiettoria('elenco')`): `prova_finale` (square, rhombus, circle, figure eight, 5 laps
-each, periods 8 6 4 3 2 s, 103.5 s), `saturazione_figure`, `saturazione_assi`, `raccolta_dati` (Kalman data),
+each at 1/5 ... 5/5 of the top speed, last lap ~6 V, 47.5 s), `saturazione_figure`, `saturazione_assi`, `raccolta_dati` (Kalman data),
 `quadrato`, `rombo`, `cerchio`, `fermo`. Every one starts and ends still at home, and carries
 the table of its laps (`traj.fasi`) used by `compare_controllers`. The `traj_id` table above is
 for the `Model_*` simulations (`traj_select`).
