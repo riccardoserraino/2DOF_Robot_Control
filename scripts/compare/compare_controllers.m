@@ -46,6 +46,12 @@ for k = 1:nr
     fprintf('%-28s %s  (%.1f s)\n', runs{k}.label, runs{k}.file, runs{k}.t(end) - runs{k}.t(1));
 end
 runs = [runs{:}];
+for k = 1:nr                              % identical labels get a number: 'PID + FF (2)'
+    same = find(strcmp({runs.label}, runs(k).label));
+    if numel(same) > 1 && same(1) == k
+        for q = 1:numel(same), runs(same(q)).label = sprintf('%s (%d)', runs(same(q)).label, q); end
+    end
+end
 fasi = runs(1).fasi;
 groups = unique({fasi(~cellfun(@isempty, {fasi.gruppo})).gruppo}, 'stable');
 assert(~isempty(groups), 'The trajectory has no laps (traj.fasi): nothing to compare per figure.');
@@ -219,7 +225,7 @@ end
 r = struct();
 r.file  = file;
 r.model = model;
-r.label = controller_label(model);
+r.label = controller_label(model, S);
 r.tag   = tag;
 r.t = t;  r.xr = xr;  r.yr = yr;  r.xd = xd;  r.yd = yd;
 r.J = J;
@@ -262,14 +268,19 @@ k = min(numel(tj), size(v,1));
 y = interp1(tj, v(iu,1), t, 'linear', NaN);
 end
 
-function s = controller_label(model)
+function s = controller_label(model, S)
+% name of the controller + test switches of the run (ff_on, fc_on, disturbance, run_label)
 switch model
-    case {'CNC_pid_ff', 'Model_pid_ff'},  s = 'PID + feedforward';
+    case {'CNC_pid_ff', 'Model_pid_ff'},  s = 'PID';
     case {'CNC_pp_obs', 'Model_pp_obs'},  s = 'Pole placement + observer';
     case {'CNC_LQG', 'Model_LQG'},        s = 'LQG (Kalman + LQR)';
     otherwise,                            s = strrep(model, '_', ' ');
 end
+if ~isfield(S, 'ff_on') || S.ff_on, s = [s ' + FF']; end         % older runs: FF always on
+if isfield(S, 'fc_on') && S.fc_on,  s = [s ' + Coulomb'];  end
+if isfield(S, 'd_amp_3165') && (S.d_amp_3165 ~= 0 || S.d_amp_3166 ~= 0), s = [s ' + dist.']; end
 if strncmp(model, 'Model_', 6), s = [s ' (sim)']; end
+if isfield(S, 'run_label') && ~isempty(S.run_label), s = [s ' - ' S.run_label]; end
 end
 
 %% ======================================================================================

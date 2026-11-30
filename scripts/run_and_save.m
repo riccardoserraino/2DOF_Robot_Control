@@ -112,7 +112,8 @@ function tag = run_and_save(model, do_run)
     % needed by validate_controllers to rebuild the loop (Ms, Nyquist, ...)
     % (LQG: Kalman filter kfxxxx and LQR gain klqgxxxx, loaded by setup.m)
     pat  = ['^((kp|ki|kd|Kx|Ki|Kaw|Kffv|Kffa|A_obs|B_obs)_\d{4}' ...
-            '|(k|tau)_\d{4}_(load|noload|ff)|Vc_\d{4}(_ff)?|Vmax|N_pid|kf\d{4}|klqg\d{4})$'];
+            '|(k|tau)_\d{4}_(load|noload|ff)|Vc_\d{4}(_ff)?|Vmax|N_pid|kf\d{4}|klqg\d{4}' ...
+            '|ff_on|fc_on|d_amp_\d{4}|d_time|run_label)$'];               % test switches
     vars = evalin('base', 'who');
     vars = vars(~cellfun(@isempty, regexp(vars, pat, 'once')));
     for k = 1:numel(vars)

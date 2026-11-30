@@ -65,8 +65,8 @@ lim = [4.8;   % [V]     peak voltage on the test step: 80 % of Vmax = 6 V
 lab    = {'peak voltage [V]', 'phase margin [deg]', 'Ms [-]', 'chatter [V]', 'slowest pole [rad/s]', ...
           'crossover wc [rad/s]'};
 is_min = [false; true; false; false; true; false];   % true = the value must be ABOVE the limit
-k_nom   = [k_3165_plant,   k_3166_plant];            % controller model (nominal plant)
-tau_nom = [tau_3165_plant, tau_3166_plant];
+k_nom   = [k_3165_load,   k_3166_load];              % controller model (identified model)
+tau_nom = [tau_3165_load, tau_3166_load];
 
 if size(obs_list, 2) == 1, obs_list = [obs_list, obs_list]; end
 [W, Z, F, O] = ndgrid(wn_list, zeta_list, ifac_list, 1:size(obs_list, 1));

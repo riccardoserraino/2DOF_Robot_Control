@@ -46,8 +46,8 @@ lim    = [4.8;    % [V]     peak voltage on the test step (80 % of Vmax: disturb
                   %         Above ~40 rad/s the loop relies on the model beyond the
                   %         mechanical pole 1/tau (~26 rad/s) and amplifies encoder noise
 
-%% 2. Design (controller model = plant of parameters.m) and Simulink variables
-[res, ctrl] = pp_core([k_3165_plant, k_3166_plant], [tau_3165_plant, tau_3166_plant], des, cfg);
+%% 2. Design (controller model = identified model k/tau_load, as PID and LQG) and Simulink variables
+[res, ctrl] = pp_core([k_3165_load, k_3166_load], [tau_3165_load, tau_3166_load], des, cfg);
 mots = {'3165', '3166'};
 
 % CNC_pp_obs.slx still contains an unused PID side loop (PID -> model -> scope) that reads

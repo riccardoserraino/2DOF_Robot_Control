@@ -30,6 +30,7 @@ l = 0.127;             % Link length, all four links are equal [m]
 %% 4. Identified models: G(s) = k / (s*(tau*s + 1)),  k in [rad/(V*s)], tau in [s]
 % Results of model_id/identification.m (periodic multisine, procest 'P1I').
 % "noload" = motor alone, "load" = four-bar linkage attached.
+w_id = [5.50 51.05];   % band excited by the multisine [rad/s]: the model is valid only here
 k_3165_noload   = 1.601288977178586;
 tau_3165_noload = 0.020622907170894;
 k_3166_noload   = 1.528072828084566;
@@ -57,3 +58,11 @@ else
     k_3165_plant = k_3165_load;   tau_3165_plant = tau_3165_load;   Td_3165 = 0;   Vc_3165 = 0;
     k_3166_plant = k_3166_load;   tau_3166_plant = tau_3166_load;   Td_3166 = 0;   Vc_3166 = 0;
 end
+
+%% 6. Test switches (blocks added by setup_tools/add_test_switches.m)
+% setup.m overwrites them with setup_cfg.test; run_and_save stores them in every run.
+ff_on      = 1;      % feedforward: 1 on, 0 off
+fc_on      = 0;      % Coulomb compensation Vc*tanh(dphi_ref/w_eps) in the feedforward: 1 on, 0 off
+d_amp_3165 = 0;      % input disturbance on motor 3165 [V] (0 = none)
+d_amp_3166 = 0;      % input disturbance on motor 3166 [V]
+d_time     = 5;      % time of the disturbance step [s]

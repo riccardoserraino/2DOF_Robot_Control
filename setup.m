@@ -20,8 +20,8 @@
 %      the trajectory, rate limiters fast enough. "!!" lines = to fix by hand in Simulink.
 %      Set in memory only: Stop time, External mode buffer, single simulation output off.
 %   5) the variables of each design go into the MODEL WORKSPACE of its model.
-%      Why: pole_place sets k_xxxx_load / tau_xxxx_load to the "plant" values, while the PID
-%      and the LQG use the identified ones: in the base workspace only one value can exist.
+%      Every controller uses the identified k_xxxx_load / tau_xxxx_load; the Model_* simulate
+%      the motor with k/tau_xxxx_plant, delay and Coulomb friction (parameters.m).
 %      With the model workspace each model reads its own values, so the three can be built
 %      one after the other without running the design scripts again.
 %      If you change a design (pid_tune, pole_place, kf_lab.mat), run setup again.
@@ -40,6 +40,13 @@ setup_cfg.mode         = 'ask';           % 'ask' = asked in the command window,
                                           % 'sim' = simulation: Model_pid_ff, Model_pp_obs, Model_LQG
 setup_cfg.controllers  = {'pid_ff', 'pp_obs', 'LQG'};   % order used by start.m
 setup_cfg.kf_file      = 'kf_lab.mat';    % Kalman + LQR in data/lqg/
+setup_cfg.test         = struct( ...      % test switches, the same for every model
+    'ff_on',      1, ...                  % feedforward on (1) / off (0)
+    'fc_on',      0, ...                  % Coulomb compensation in the feedforward on (1) / off (0)
+    'd_amp_3165', 0, ...                  % input disturbance [V], 0 = none
+    'd_amp_3166', 0, ...
+    'd_time',     5, ...                  % [s] time of the disturbance step
+    'run_label',  '');                    % optional text added to the name of the runs
 
 %% ===== Robot or simulation =====
 if strcmpi(setup_cfg.mode, 'ask')
@@ -92,10 +99,15 @@ setup_des.Model_LQG    = setup_des.CNC_LQG;
 
 % traj_id (= 7, set by pole_place) is kept for every model: a traj_select block left in a
 % model (even unconnected) needs it to compile. run_and_save appends it to the file names.
+% The test switches stay out of the model workspaces: only in the base workspace, so they can be
+% changed from the command window (e.g. ff_on = 0) before a run.
 for setup_f = fieldnames(setup_des).'
-    setup_des.(setup_f{1}) = rmfield_if(setup_des.(setup_f{1}), {'ans'});
+    setup_des.(setup_f{1}) = rmfield_if(setup_des.(setup_f{1}), [{'ans'}, fieldnames(setup_cfg.test).']);
     if ~isfield(setup_des.(setup_f{1}), 'traj_id'), setup_des.(setup_f{1}).traj_id = 7; end
 end
+put_in_base(setup_cfg.test);
+fprintf('Test: ff_on %d, fc_on %d, d_amp %g / %g V at t = %g s\n', setup_cfg.test.ff_on, ...
+        setup_cfg.test.fc_on, setup_cfg.test.d_amp_3165, setup_cfg.test.d_amp_3166, setup_cfg.test.d_time);
 
 %% ===== 3) Trajectory =====
 fprintf('\n=== Trajectory ===\n');
@@ -125,8 +137,9 @@ end
 %% ===== Summary of the designs =====
 fprintf('\n=== Controllers ===\n');
 setup_v = setup_des.CNC_pid_ff;
-fprintf('PID + FF        3165: Kp %.4f Ki %.4f Kd %.4f | 3166: Kp %.4f Ki %.4f Kd %.4f\n', ...
-        setup_v.kp_3165, setup_v.ki_3165, setup_v.kd_3165, setup_v.kp_3166, setup_v.ki_3166, setup_v.kd_3166);
+fprintf('PID + FF        3165: Kp %.4f Ki %.4f Kd %.4f | 3166: Kp %.4f Ki %.4f Kd %.4f | N %g rad/s\n', ...
+        setup_v.kp_3165, setup_v.ki_3165, setup_v.kd_3165, setup_v.kp_3166, setup_v.ki_3166, setup_v.kd_3166, ...
+        setup_v.N_pid);
 setup_v = setup_des.CNC_pp_obs;
 for setup_mm = {'3165', '3166'}
     fprintf('Pole placement  %s: Kx %s  Ki %.4g  observer poles %s rad/s  (model k %.3f, tau %.4f)\n', ...

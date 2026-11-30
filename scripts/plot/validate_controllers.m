@@ -71,6 +71,10 @@ for j = 1:nR
     f = find_run(runs{j,1}, data_dir);
     fprintf('Run %d: %s\n', j, f);
     S = load(f);
+    if isfield(S, 'ff_on')                % test switches of the run (newer runs only)
+        fprintf('       ff_on %g, fc_on %g, disturbance %g / %g V at t = %g s\n', ...
+                S.ff_on, S.fc_on, S.d_amp_3165, S.d_amp_3166, S.d_time);
+    end
     if isfield(S, 'Vmax'), opt.Vmax = S.Vmax; end
     for i = 1:2
         mdl(i,j) = model_kpi(S, runs{j,2}, motors{i}, opt);
@@ -272,7 +276,7 @@ if nargin < 4, type = ''; end
 [t, r] = get_signal(S, ['r_' mot]);
 if isempty(t) && strcmpi(type, 'LQG')
     [t, r, y, u, us] = lqg_joint_signals(S, mot);  % rebuilt from the LQG signals
-    dd = [];
+    dd = get_signal(S, ['d_' mot], t);             % disturbance, if logged
 else
     if isempty(t), error('Signal r_%s not found in the run file', mot); end
     y  = get_signal(S, ['y_' mot],    t);

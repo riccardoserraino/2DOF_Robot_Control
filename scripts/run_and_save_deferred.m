@@ -8,12 +8,16 @@ function run_and_save_deferred(model, phase)
     end
 
     names = tw_names(model);
-    out_name = get_param(model, 'ReturnWorkspaceOutputsName');
+    out_name = '';                  % name readable only with single simulation output on
+    if strcmp(get_param(model, 'ReturnWorkspaceOutputs'), 'on')
+        out_name = get_param(model, 'ReturnWorkspaceOutputsName');
+    end
 
     switch phase
         case 'start'
             % clear old data so the stop phase only sees the data of this run
             vars = [{out_name}, names];
+            vars = vars(~cellfun(@isempty, vars));
             evalin('base', ['clear ' strjoin(vars, ' ')]);
 
         case 'stop'
@@ -46,7 +50,8 @@ function try_save(tm, model, out_name, names)
 end
 
 function names = tw_names(model)
-    blk = find_system(model, 'LookUnderMasks', 'all', 'FollowLinks', 'on', ...
+    blk = find_system(model, 'MatchFilter', @Simulink.match.allVariants, ...
+                      'LookUnderMasks', 'all', 'FollowLinks', 'on', ...
                       'BlockType', 'ToWorkspace');
     names = get_param(blk, 'VariableName');
     if ischar(names), names = {names}; end

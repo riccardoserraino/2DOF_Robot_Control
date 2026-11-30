@@ -48,8 +48,8 @@ Workspace block `traj_ref` in front of the inverse kinematics.
 
 - **`setup.m`** (settings at the top: trajectory, default `prova_finale` = square, rhombus, circle,
   5 laps each with periods 8 6 4 3 2 s, 79.5 s). Runs the three design scripts, each in its own
-  workspace, and puts each design in the **model workspace** of its model (pole placement uses the
-  "plant" `k`/`tau`, PID and LQG the identified ones: each model reads its own). It writes `traj_ref`
+  workspace, and puts each design in the **model workspace** of its model (all the controllers use
+  the identified `k`/`tau_load`, the `Model_*` simulate the `*_plant` motor). It writes `traj_ref`
   and checks the models without changing any block (`scripts/setup_tools/prepare_cnc_model.m`):
   a From Workspace block `traj_ref` in front of the inverse kinematics (to add by hand in every
   `CNC_*.slx`), switches on the trajectory, reference rate limiters faster than the joints
@@ -86,11 +86,10 @@ matlab/
 > `CNC_pid_ff.slx` loads `data/multisine_design.mat` at start-up: run
 > `scripts/model_id/multisine_design.m` once if the file is missing.
 
-> [!WARNING]
-> **Multibody link geometry path.** In both `Model_*.slx`, the blocks **Link 1-4** inside the
-> **Mechanical kinematics** subsystem load `scripts/link.step` from an **absolute path** set on
-> the author's PC. After cloning, open each of the four blocks and set its geometry file to the
-> `link.step` on your machine, otherwise the model will not compile.
+> [!NOTE]
+> **Multibody link geometry.** In every `Model_*.slx` the blocks **Link 1-4** (subsystem
+> **mechanical kinematics**) load `scripts/link.step`. The model's `PostLoadFcn` sets its full
+> path from where the `.slx` is, so it works on any PC without changes.
 
 ## Authors
 
