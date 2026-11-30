@@ -211,10 +211,12 @@ y  = get_signal(S, ['y_' mot],    t);
 u  = get_signal(S, ['u_' mot],    t);
 us = get_signal(S, ['usat_' mot], t);
 dd = get_signal(S, ['d_' mot],    t);
+uf = get_signal(S, ['uff_' mot],  t);     % friction feedforward (MPC runs), optional
 if isempty(y),  error('Signal y_%s not found in the run file', mot); end
 if isempty(u),  u  = nan(size(t)); end
 if isempty(us), us = nan(size(t)); end
 if isempty(dd), dd = zeros(size(t)); end
+if isempty(uf), uf = nan(size(t)); end
 
 e = r - y;
 i_d = find(abs(dd) > 0, 1);
@@ -222,7 +224,7 @@ if isempty(i_d), t_dist = Inf; else, t_dist = t(i_d); end
 before = t < t_dist;                       % part of the run before the disturbance
 track  = before & t >= opt.t_skip;         % ... without the initial transient
 
-d.t = t;  d.r = r;  d.y = y;  d.e = e;  d.u = u;  d.t_dist = t_dist;
+d.t = t;  d.r = r;  d.y = y;  d.e = e;  d.u = u;  d.uff = uf;  d.t_dist = t_dist;
 k.e_max  = max(abs(e(track)));
 k.e_rms  = sqrt(mean(e(track).^2));
 k.u_peak = max(abs(u));
@@ -477,7 +479,12 @@ for row = 1:3
                     ylabel('e = r - y [deg]');
                 case 3
                     h(j) = plot(d.t, d.u, 'Color', col(j,:), 'LineWidth', 1.0);
-                    ylabel('u [V]');
+                    if any(isfinite(d.uff))                 % friction feedforward, dotted
+                        plot(d.t, d.uff, ':', 'Color', col(j,:), 'LineWidth', 1.2);
+                        ylabel('u (solid), u_{ff} (dotted) [V]');
+                    else
+                        ylabel('u [V]');
+                    end
             end
         end
         if row == 1, title(['motor ' motors{i}]); legend(h, names, 'Location', 'best'); end

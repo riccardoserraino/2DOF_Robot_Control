@@ -49,11 +49,16 @@ tau_3166_load   = 0.038119941238613;
 %   w_eps = width of the smooth transition around zero speed [rad/s] (tanh)
 use_real_plant = true;     % true -> realistic plant, false -> plant equal to the model
 w_eps = 0.02;              % [rad/s] about 1 deg/s; raise to 0.05 if the simulation is slow
+% Static friction (Stribeck) of the simulated plant: friction = [Vc + (Vs - Vc) exp(-(w/ws)^2)] tanh(w/w_eps)
+% Vs from the starts from rest in the PID lab runs (2026-11-30). Vs = Vc -> pure Coulomb as before.
+ws_plant = 0.05;           % [rad/s] Stribeck speed
 
 if use_real_plant
     k_3165_plant = 1.77;   tau_3165_plant = 0.0428;   Td_3165 = 0.0035;   Vc_3165 = 0.12;
     k_3166_plant = 1.74;   tau_3166_plant = 0.0444;   Td_3166 = 0.0035;   Vc_3166 = 0.14;
+    Vs_3165 = 0.34;        Vs_3166 = 0.34;
 else
     k_3165_plant = k_3165_load;   tau_3165_plant = tau_3165_load;   Td_3165 = 0;   Vc_3165 = 0;
     k_3166_plant = k_3166_load;   tau_3166_plant = tau_3166_load;   Td_3166 = 0;   Vc_3166 = 0;
+    Vs_3165 = 0;           Vs_3166 = 0;
 end

@@ -24,12 +24,12 @@ end
 %% 1. Settings
 Ts    = 0.002;          % controller sample time [s] (same as the QUARC models)
 N     = 50;             % prediction horizon [samples]  -> N*Ts = 0.1 s
-Nu    = 10;             % control horizon [moves]; after Nu the input is held constant
-shape = 'circle';       % 'triangle' | 'square' | 'circle'
+Nu    = 20;             % control horizon [moves]; after Nu the input is held constant
+shape = 'square';       % 'triangle' | 'square' | 'circle'
 
 topts = struct('center', [l; l], ...   % shapes centred on home (best-conditioned pose)
                'size',   0.09,   ...   % side / diameter [m]
-               'T_seg',  0.2,      ...   % [s] per side
+               'T_seg',  2,      ...   % [s] per side
                'T_circle', 12,   ...   % [s] per circle
                'T_app',  2);           % [s] approach home -> first point
 
@@ -38,7 +38,7 @@ topts = struct('center', [l; l], ...   % shapes centred on home (best-conditione
 % as much as a 1 V input step  ->  qc*(1e-4)^2 ~ r*1^2.
 w.qc = 1e8;             % contour error [1/m^2]
 w.ql = 1e5;             % lag error [1/m^2] (ql << qc: lagging is cheaper than leaving the path)
-w.r  = 1;               % input increment Delta u [1/V^2]
+w.r  = 100;               % input increment Delta u [1/V^2]
 
 % Kalman filter (state + input disturbance), first guess
 kf.sig_u = 0.1;         % [V]   process noise on the input (model error)
@@ -52,6 +52,18 @@ umax = Vmax;            % |u| <= 6 V (same as the Saturation blocks)
 % motor model = k/(tau s+1) -> 1/s -> -180/pi (encoder deg), and the FK uses
 % encoder deg * pi/180 directly  ->  V > 0 gives a negative kinematic angle.
 sgn = [-1, -1];         % [3165 (phi), 3166 (theta)]
+
+% Friction feedforward (static + Coulomb, Stribeck), added to the MPC voltage.
+% Identified from the existing data (2026-11-30):
+%   Vc: multisine tests *_load (fit on the speed, validated on seed 29)
+%   Vs: voltage at breakaway in the PID lab runs (starts from rest, median of 23/33 events)
+% Computed from the REFERENCE speed (no noise, zero at rest); scale < 1 avoids overcompensation.
+ff.scale = 0.5;            % 0 = off, 1 = full identified friction (simulation: 0.5 was best)
+ff.Vc    = [0.09 0.12];    % [V] Coulomb friction  [3165 3166]
+ff.Vs    = [0.34 0.34];    % [V] static friction (breakaway)
+ff.ws    = 0.05;           % [rad/s] Stribeck speed (Vs -> Vc), not well identified
+ff.eps   = 0.02;           % [rad/s] width of the smooth sign (tanh)
+ff.lead  = 2;              % [samples] reference speed taken ahead (actuator delay ~3-4 ms)
 
 %% 2. Cartesian trajectory
 traj = generate_trajectory(shape, Ts, topts);
@@ -196,6 +208,7 @@ REF_Ey   = ref.Eyflat;     % [4 x n] contour/lag maps
 REF_yref = ref.yref;       % [2 x n]
 REF_p    = [traj.p, repmat(traj.p(:,end), 1, pad)];   % [2 x n] Cartesian reference (logging)
 qp_iter  = mpc.qp_iter;
+REF_qd   = [qd_ref(:, 1:n), zeros(2, pad)];   % [2 x n] reference joint speed [rad/s] (friction FF)
 x0_est   = zeros(nx + nu, 1);  % estimator initial state: home, at rest, no disturbance
 % already in the workspace: N, Fq, Gq, Dm, E0, w, umax, Aa, Ba, Ca, Lk, Ts
 Qref   = REF_q;
