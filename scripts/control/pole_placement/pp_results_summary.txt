@@ -52,8 +52,6 @@ WHAT THE LISTS SHOW
   are not meaningful.
 - Observer 4 is only partly covered: its list 2 design comes from the mixed 4+5 sweep; the dedicated
   observer 4 fine sweep (pp_tune_20261126_233919_obs4.txt) was not analysed.
-
-
 ROBOT RUNS (in this order; details and justification in robot_test_plan.txt)
 ------------------------------------------------------------------------------
  #  design                  obs. pole  wc [rad/s]  PM [deg]  Ms   chatter [V]  sim run file

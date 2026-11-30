@@ -1,0 +1,649 @@
+PP_TUNE   26-Nov-2026 23:33:59
+model Model_pp_obs, path traj_id = 7, stop time 40.76 s, 45 designs = 45 simulations
+
+REQUIREMENTS
+  peak voltage [V]       <= 6
+  phase margin [deg]     >= 45
+  Ms [-]                 <= 1.6
+  chatter [V]            <= 0.25
+  slowest pole [rad/s]   >= 0
+  crossover wc [rad/s]   <= 40
+  gain margin [dB]       >= 6
+SETTINGS  Ts = 2 ms, Td = 4.5 ms, observer cap = [250 300] rad/s, test step 3 deg
+  * = requirement not met
+
+==== 01  wn27 z1.1 i0.4 obs4   (wn 27 rad/s, zeta 1.1, lambda = 0.4 x zeta*wn = 11.9 rad/s, observer 4x = [168 168] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           1.816      1.917 
+    phase margin [deg]     >= 45         53.975     53.566 
+    Ms [-]                 <= 1.6         1.481      1.490 
+    chatter [V]            <= 0.25        0.142      0.153 
+    slowest pole [rad/s]   >= 0          11.880     11.880 
+    crossover wc [rad/s]   <= 40         32.513     33.040 
+    gain margin [dB]       >= 6          13.012     12.883 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233406_7.mat
+
+==== 02  wn28 z1.1 i0.4 obs4   (wn 28 rad/s, zeta 1.1, lambda = 0.4 x zeta*wn = 12.3 rad/s, observer 4x = [175 175] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           1.953      2.061 
+    phase margin [deg]     >= 45         53.255     52.826 
+    Ms [-]                 <= 1.6         1.500      1.509 
+    chatter [V]            <= 0.25        0.156      0.167 
+    slowest pole [rad/s]   >= 0          12.320     12.320 
+    crossover wc [rad/s]   <= 40         34.259     34.792 
+    gain margin [dB]       >= 6          12.709     12.585 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233414_7.mat
+
+==== 03  wn29 z1.1 i0.4 obs4   (wn 29 rad/s, zeta 1.1, lambda = 0.4 x zeta*wn = 12.8 rad/s, observer 4x = [181 181] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.096      2.211 
+    phase margin [deg]     >= 45         52.525     52.081 
+    Ms [-]                 <= 1.6         1.519      1.529 
+    chatter [V]            <= 0.25        0.170      0.182 
+    slowest pole [rad/s]   >= 0          12.760     12.760 
+    crossover wc [rad/s]   <= 40         36.011     36.550 
+    gain margin [dB]       >= 6          12.419     12.298 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233421_7.mat
+
+==== 04  wn30 z1.1 i0.4 obs4   (wn 30 rad/s, zeta 1.1, lambda = 0.4 x zeta*wn = 13.2 rad/s, observer 4x = [187 187] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.243      2.366 
+    phase margin [deg]     >= 45         51.791     51.335 
+    Ms [-]                 <= 1.6         1.538      1.549 
+    chatter [V]            <= 0.25        0.185      0.198 
+    slowest pole [rad/s]   >= 0          13.200     13.200 
+    crossover wc [rad/s]   <= 40         37.768     38.310 
+    gain margin [dB]       >= 6          12.140     12.022 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233428_7.mat
+
+==== 05  wn31 z1.1 i0.4 obs4   (wn 31 rad/s, zeta 1.1, lambda = 0.4 x zeta*wn = 13.6 rad/s, observer 4x = [193 193] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.395      2.527 
+    phase margin [deg]     >= 45         51.055     50.591 
+    Ms [-]                 <= 1.6         1.558      1.569 
+    chatter [V]            <= 0.25        0.200      0.214 
+    slowest pole [rad/s]   >= 0          13.640     13.640 
+    crossover wc [rad/s]   <= 40         39.528     40.074*
+    gain margin [dB]       >= 6          11.871     11.757 
+    result: NOT met: crossover wc
+    run file(s): Model_pp_obs_20261126_233435_7.mat
+
+==== 06  wn27 z1.15 i0.4 obs4   (wn 27 rad/s, zeta 1.15, lambda = 0.4 x zeta*wn = 12.4 rad/s, observer 4x = [186 186] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           1.900      2.004 
+    phase margin [deg]     >= 45         55.077     54.621 
+    Ms [-]                 <= 1.6         1.479      1.488 
+    chatter [V]            <= 0.25        0.166      0.178 
+    slowest pole [rad/s]   >= 0          12.420     12.420 
+    crossover wc [rad/s]   <= 40         34.468     35.031 
+    gain margin [dB]       >= 6          12.873     12.745 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233442_7.mat
+
+==== 07  wn28 z1.15 i0.4 obs4   (wn 28 rad/s, zeta 1.15, lambda = 0.4 x zeta*wn = 12.9 rad/s, observer 4x = [192 192] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.043      2.156 
+    phase margin [deg]     >= 45         54.291     53.819 
+    Ms [-]                 <= 1.6         1.498      1.508 
+    chatter [V]            <= 0.25        0.181      0.194 
+    slowest pole [rad/s]   >= 0          12.880     12.880 
+    crossover wc [rad/s]   <= 40         36.324     36.891 
+    gain margin [dB]       >= 6          12.566     12.442 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233449_7.mat
+
+==== 08  wn29 z1.15 i0.4 obs4   (wn 29 rad/s, zeta 1.15, lambda = 0.4 x zeta*wn = 13.3 rad/s, observer 4x = [199 199] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.191      2.312 
+    phase margin [deg]     >= 45         53.500     53.016 
+    Ms [-]                 <= 1.6         1.518      1.528 
+    chatter [V]            <= 0.25        0.198      0.212 
+    slowest pole [rad/s]   >= 0          13.340     13.340 
+    crossover wc [rad/s]   <= 40         38.183     38.754 
+    gain margin [dB]       >= 6          12.271     12.151 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233456_7.mat
+
+==== 09  wn30 z1.15 i0.4 obs4   (wn 30 rad/s, zeta 1.15, lambda = 0.4 x zeta*wn = 13.8 rad/s, observer 4x = [206 206] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.345      2.475 
+    phase margin [deg]     >= 45         52.709     52.216 
+    Ms [-]                 <= 1.6         1.538      1.548 
+    chatter [V]            <= 0.25        0.215      0.230 
+    slowest pole [rad/s]   >= 0          13.800     13.800 
+    crossover wc [rad/s]   <= 40         40.046*    40.620*
+    gain margin [dB]       >= 6          11.989     11.872 
+    result: NOT met: crossover wc
+    run file(s): Model_pp_obs_20261126_233503_7.mat
+
+==== 10  wn31 z1.15 i0.4 obs4   (wn 31 rad/s, zeta 1.15, lambda = 0.4 x zeta*wn = 14.3 rad/s, observer 4x = [213 213] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.504      2.642 
+    phase margin [deg]     >= 45         51.920     51.422 
+    Ms [-]                 <= 1.6         1.558      1.569 
+    chatter [V]            <= 0.25        0.232      0.249 
+    slowest pole [rad/s]   >= 0          14.260     14.260 
+    crossover wc [rad/s]   <= 40         41.911*    42.486*
+    gain margin [dB]       >= 6          11.716     11.603 
+    result: NOT met: crossover wc
+    run file(s): Model_pp_obs_20261126_233510_7.mat
+
+==== 11  wn27 z1.2 i0.4 obs4   (wn 27 rad/s, zeta 1.2, lambda = 0.4 x zeta*wn = 13.0 rad/s, observer 4x = [201 201] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           1.986      2.096 
+    phase margin [deg]     >= 45         55.890     55.391 
+    Ms [-]                 <= 1.6         1.481      1.491 
+    chatter [V]            <= 0.25        0.190      0.203 
+    slowest pole [rad/s]   >= 0          12.960     12.960 
+    crossover wc [rad/s]   <= 40         36.417     37.009 
+    gain margin [dB]       >= 6          12.697     12.571 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233517_7.mat
+
+==== 12  wn28 z1.2 i0.4 obs4   (wn 28 rad/s, zeta 1.2, lambda = 0.4 x zeta*wn = 13.4 rad/s, observer 4x = [209 209] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.136      2.254 
+    phase margin [deg]     >= 45         55.042     54.531 
+    Ms [-]                 <= 1.6         1.501      1.511 
+    chatter [V]            <= 0.25        0.207      0.222 
+    slowest pole [rad/s]   >= 0          13.440     13.440 
+    crossover wc [rad/s]   <= 40         38.374     38.970 
+    gain margin [dB]       >= 6          12.388     12.266 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233524_7.mat
+
+==== 13  wn29 z1.2 i0.4 obs4   (wn 29 rad/s, zeta 1.2, lambda = 0.4 x zeta*wn = 13.9 rad/s, observer 4x = [216 216] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.291      2.418 
+    phase margin [deg]     >= 45         54.195     53.675 
+    Ms [-]                 <= 1.6         1.521      1.532 
+    chatter [V]            <= 0.25        0.226      0.242 
+    slowest pole [rad/s]   >= 0          13.920     13.920 
+    crossover wc [rad/s]   <= 40         40.335*    40.932*
+    gain margin [dB]       >= 6          12.091     11.973 
+    result: NOT met: crossover wc
+    run file(s): Model_pp_obs_20261126_233531_7.mat
+
+==== 14  wn30 z1.2 i0.4 obs4   (wn 30 rad/s, zeta 1.2, lambda = 0.4 x zeta*wn = 14.4 rad/s, observer 4x = [224 224] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.452      2.588 
+    phase margin [deg]     >= 45         53.351     52.827 
+    Ms [-]                 <= 1.6         1.542      1.553 
+    chatter [V]            <= 0.25        0.245      0.263*
+    slowest pole [rad/s]   >= 0          14.400     14.400 
+    crossover wc [rad/s]   <= 40         42.297*    42.895*
+    gain margin [dB]       >= 6          11.806     11.692 
+    result: NOT met: chatter, crossover wc
+    run file(s): Model_pp_obs_20261126_233538_7.mat
+
+==== 15  wn31 z1.2 i0.4 obs4   (wn 31 rad/s, zeta 1.2, lambda = 0.4 x zeta*wn = 14.9 rad/s, observer 4x = [231 231] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.618      2.763 
+    phase margin [deg]     >= 45         52.514     51.987 
+    Ms [-]                 <= 1.6         1.563      1.574 
+    chatter [V]            <= 0.25        0.265*     0.284*
+    slowest pole [rad/s]   >= 0          14.880     14.880 
+    crossover wc [rad/s]   <= 40         44.260*    44.858*
+    gain margin [dB]       >= 6          11.532     11.421 
+    result: NOT met: chatter, crossover wc
+    run file(s): Model_pp_obs_20261126_233545_7.mat
+
+==== 16  wn27 z1.1 i0.45 obs4   (wn 27 rad/s, zeta 1.1, lambda = 0.45 x zeta*wn = 13.4 rad/s, observer 4x = [168 168] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           1.928      2.035 
+    phase margin [deg]     >= 45         52.623     52.217 
+    Ms [-]                 <= 1.6         1.503      1.513 
+    chatter [V]            <= 0.25        0.147      0.158 
+    slowest pole [rad/s]   >= 0          13.365     13.365 
+    crossover wc [rad/s]   <= 40         33.573     34.092 
+    gain margin [dB]       >= 6          12.736     12.611 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233552_7.mat
+
+==== 17  wn28 z1.1 i0.45 obs4   (wn 28 rad/s, zeta 1.1, lambda = 0.45 x zeta*wn = 13.9 rad/s, observer 4x = [175 175] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.074      2.188 
+    phase margin [deg]     >= 45         51.895     51.472 
+    Ms [-]                 <= 1.6         1.523      1.533 
+    chatter [V]            <= 0.25        0.161      0.173 
+    slowest pole [rad/s]   >= 0          13.860     13.860 
+    crossover wc [rad/s]   <= 40         35.350     35.875 
+    gain margin [dB]       >= 6          12.437     12.316 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233559_7.mat
+
+==== 18  wn29 z1.1 i0.45 obs4   (wn 29 rad/s, zeta 1.1, lambda = 0.45 x zeta*wn = 14.4 rad/s, observer 4x = [181 181] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.224      2.347 
+    phase margin [deg]     >= 45         51.161     50.724 
+    Ms [-]                 <= 1.6         1.543      1.553 
+    chatter [V]            <= 0.25        0.176      0.189 
+    slowest pole [rad/s]   >= 0          14.355     14.355 
+    crossover wc [rad/s]   <= 40         37.133     37.662 
+    gain margin [dB]       >= 6          12.150     12.033 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233606_7.mat
+
+==== 19  wn30 z1.1 i0.45 obs4   (wn 30 rad/s, zeta 1.1, lambda = 0.45 x zeta*wn = 14.9 rad/s, observer 4x = [187 187] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.380      2.512 
+    phase margin [deg]     >= 45         50.423     49.976 
+    Ms [-]                 <= 1.6         1.563      1.574 
+    chatter [V]            <= 0.25        0.191      0.205 
+    slowest pole [rad/s]   >= 0          14.850     14.850 
+    crossover wc [rad/s]   <= 40         38.920     39.453 
+    gain margin [dB]       >= 6          11.874     11.760 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233612_7.mat
+
+==== 20  wn31 z1.1 i0.45 obs4   (wn 31 rad/s, zeta 1.1, lambda = 0.45 x zeta*wn = 15.3 rad/s, observer 4x = [193 193] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.542      2.682 
+    phase margin [deg]     >= 45         49.685     49.231 
+    Ms [-]                 <= 1.6         1.584      1.595 
+    chatter [V]            <= 0.25        0.207      0.222 
+    slowest pole [rad/s]   >= 0          15.345     15.345 
+    crossover wc [rad/s]   <= 40         40.710*    41.245*
+    gain margin [dB]       >= 6          11.608     11.497 
+    result: NOT met: crossover wc
+    run file(s): Model_pp_obs_20261126_233619_7.mat
+
+==== 21  wn27 z1.15 i0.45 obs4   (wn 27 rad/s, zeta 1.15, lambda = 0.45 x zeta*wn = 14.0 rad/s, observer 4x = [186 186] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.022      2.133 
+    phase margin [deg]     >= 45         53.652     53.201 
+    Ms [-]                 <= 1.6         1.501      1.511 
+    chatter [V]            <= 0.25        0.172      0.184 
+    slowest pole [rad/s]   >= 0          13.972     13.972 
+    crossover wc [rad/s]   <= 40         35.620     36.173 
+    gain margin [dB]       >= 6          12.595     12.471 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233625_7.mat
+
+==== 22  wn28 z1.15 i0.45 obs4   (wn 28 rad/s, zeta 1.15, lambda = 0.45 x zeta*wn = 14.5 rad/s, observer 4x = [192 192] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.174      2.294 
+    phase margin [deg]     >= 45         52.860     52.396 
+    Ms [-]                 <= 1.6         1.521      1.531 
+    chatter [V]            <= 0.25        0.188      0.201 
+    slowest pole [rad/s]   >= 0          14.490     14.490 
+    crossover wc [rad/s]   <= 40         37.508     38.065 
+    gain margin [dB]       >= 6          12.292     12.172 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233633_7.mat
+
+==== 23  wn29 z1.15 i0.45 obs4   (wn 29 rad/s, zeta 1.15, lambda = 0.45 x zeta*wn = 15.0 rad/s, observer 4x = [199 199] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.332      2.461 
+    phase margin [deg]     >= 45         52.066     51.592 
+    Ms [-]                 <= 1.6         1.542      1.552 
+    chatter [V]            <= 0.25        0.205      0.219 
+    slowest pole [rad/s]   >= 0          15.007     15.007 
+    crossover wc [rad/s]   <= 40         39.399     39.960 
+    gain margin [dB]       >= 6          12.001     11.885 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233640_7.mat
+
+==== 24  wn30 z1.15 i0.45 obs4   (wn 30 rad/s, zeta 1.15, lambda = 0.45 x zeta*wn = 15.5 rad/s, observer 4x = [206 206] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.496      2.634 
+    phase margin [deg]     >= 45         51.273     50.792 
+    Ms [-]                 <= 1.6         1.563      1.574 
+    chatter [V]            <= 0.25        0.222      0.238 
+    slowest pole [rad/s]   >= 0          15.525     15.525 
+    crossover wc [rad/s]   <= 40         41.294*    41.856*
+    gain margin [dB]       >= 6          11.721     11.608 
+    result: NOT met: crossover wc
+    run file(s): Model_pp_obs_20261126_233647_7.mat
+
+==== 25  wn31 z1.15 i0.45 obs4   (wn 31 rad/s, zeta 1.15, lambda = 0.45 x zeta*wn = 16.0 rad/s, observer 4x = [213 213] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.665      2.812 
+    phase margin [deg]     >= 45         50.484     49.998 
+    Ms [-]                 <= 1.6         1.585      1.595 
+    chatter [V]            <= 0.25        0.240      0.257*
+    slowest pole [rad/s]   >= 0          16.043     16.043 
+    crossover wc [rad/s]   <= 40         43.190*    43.754*
+    gain margin [dB]       >= 6          11.451     11.342 
+    result: NOT met: chatter, crossover wc
+    run file(s): Model_pp_obs_20261126_233654_7.mat
+
+==== 26  wn27 z1.2 i0.45 obs4   (wn 27 rad/s, zeta 1.2, lambda = 0.45 x zeta*wn = 14.6 rad/s, observer 4x = [201 201] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.119      2.236 
+    phase margin [deg]     >= 45         54.393     53.903 
+    Ms [-]                 <= 1.6         1.504      1.514 
+    chatter [V]            <= 0.25        0.196      0.211 
+    slowest pole [rad/s]   >= 0          14.490     14.490 
+    crossover wc [rad/s]   <= 40         37.654     38.234 
+    gain margin [dB]       >= 6          12.419     12.296 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233701_7.mat
+
+==== 27  wn28 z1.2 i0.45 obs4   (wn 28 rad/s, zeta 1.2, lambda = 0.45 x zeta*wn = 15.1 rad/s, observer 4x = [209 209] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.279      2.405 
+    phase margin [deg]     >= 45         53.542     53.042 
+    Ms [-]                 <= 1.6         1.525      1.535 
+    chatter [V]            <= 0.25        0.215      0.230 
+    slowest pole [rad/s]   >= 0          15.027     15.027 
+    crossover wc [rad/s]   <= 40         39.645     40.228*
+    gain margin [dB]       >= 6          12.113     11.995 
+    result: NOT met: crossover wc
+    run file(s): Model_pp_obs_20261126_233709_7.mat
+
+==== 28  wn29 z1.2 i0.45 obs4   (wn 29 rad/s, zeta 1.2, lambda = 0.45 x zeta*wn = 15.7 rad/s, observer 4x = [216 216] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.445      2.580 
+    phase margin [deg]     >= 45         52.694     52.187 
+    Ms [-]                 <= 1.6         1.546      1.557 
+    chatter [V]            <= 0.25        0.234      0.250*
+    slowest pole [rad/s]   >= 0          15.564     15.564 
+    crossover wc [rad/s]   <= 40         41.639*    42.223*
+    gain margin [dB]       >= 6          11.819     11.705 
+    result: NOT met: chatter, crossover wc
+    run file(s): Model_pp_obs_20261126_233716_7.mat
+
+==== 29  wn30 z1.2 i0.45 obs4   (wn 30 rad/s, zeta 1.2, lambda = 0.45 x zeta*wn = 16.2 rad/s, observer 4x = [224 224] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.616      2.761 
+    phase margin [deg]     >= 45         51.851     51.340 
+    Ms [-]                 <= 1.6         1.568      1.579 
+    chatter [V]            <= 0.25        0.254*     0.272*
+    slowest pole [rad/s]   >= 0          16.100     16.100 
+    crossover wc [rad/s]   <= 40         43.634*    44.219*
+    gain margin [dB]       >= 6          11.537     11.427 
+    result: NOT met: chatter, crossover wc
+    run file(s): Model_pp_obs_20261126_233723_7.mat
+
+==== 30  wn31 z1.2 i0.45 obs4   (wn 31 rad/s, zeta 1.2, lambda = 0.45 x zeta*wn = 16.7 rad/s, observer 4x = [231 231] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.794      2.948 
+    phase margin [deg]     >= 45         51.015     50.502 
+    Ms [-]                 <= 1.6         1.590      1.601*
+    chatter [V]            <= 0.25        0.274*     0.294*
+    slowest pole [rad/s]   >= 0          16.637     16.637 
+    crossover wc [rad/s]   <= 40         45.630*    46.215*
+    gain margin [dB]       >= 6          11.266     11.158 
+    result: NOT met: Ms, chatter, crossover wc
+    run file(s): Model_pp_obs_20261126_233730_7.mat
+
+==== 31  wn27 z1.1 i0.5 obs4   (wn 27 rad/s, zeta 1.1, lambda = 0.5 x zeta*wn = 14.9 rad/s, observer 4x = [168 168] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.040      2.153 
+    phase margin [deg]     >= 45         51.409     51.004 
+    Ms [-]                 <= 1.6         1.525      1.535 
+    chatter [V]            <= 0.25        0.153      0.164 
+    slowest pole [rad/s]   >= 0          14.850     14.850 
+    crossover wc [rad/s]   <= 40         34.599     35.112 
+    gain margin [dB]       >= 6          12.476     12.356 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233737_7.mat
+
+==== 32  wn28 z1.1 i0.5 obs4   (wn 28 rad/s, zeta 1.1, lambda = 0.5 x zeta*wn = 15.4 rad/s, observer 4x = [175 175] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.194      2.315 
+    phase margin [deg]     >= 45         50.673     50.253 
+    Ms [-]                 <= 1.6         1.546      1.556 
+    chatter [V]            <= 0.25        0.167      0.179 
+    slowest pole [rad/s]   >= 0          15.400     15.400 
+    crossover wc [rad/s]   <= 40         36.407     36.925 
+    gain margin [dB]       >= 6          12.181     12.063 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233744_7.mat
+
+==== 33  wn29 z1.1 i0.5 obs4   (wn 29 rad/s, zeta 1.1, lambda = 0.5 x zeta*wn = 16.0 rad/s, observer 4x = [181 181] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.353      2.483 
+    phase margin [deg]     >= 45         49.932     49.501 
+    Ms [-]                 <= 1.6         1.567      1.577 
+    chatter [V]            <= 0.25        0.182      0.195 
+    slowest pole [rad/s]   >= 0          15.950     15.950 
+    crossover wc [rad/s]   <= 40         38.220     38.742 
+    gain margin [dB]       >= 6          11.897     11.783 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233751_7.mat
+
+==== 34  wn30 z1.1 i0.5 obs4   (wn 30 rad/s, zeta 1.1, lambda = 0.5 x zeta*wn = 16.5 rad/s, observer 4x = [187 187] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.518      2.657 
+    phase margin [deg]     >= 45         49.190     48.750 
+    Ms [-]                 <= 1.6         1.588      1.599 
+    chatter [V]            <= 0.25        0.198      0.212 
+    slowest pole [rad/s]   >= 0          16.500     16.500 
+    crossover wc [rad/s]   <= 40         40.037*    40.562*
+    gain margin [dB]       >= 6          11.623     11.513 
+    result: NOT met: crossover wc
+    run file(s): Model_pp_obs_20261126_233758_7.mat
+
+==== 35  wn31 z1.1 i0.5 obs4   (wn 31 rad/s, zeta 1.1, lambda = 0.5 x zeta*wn = 17.1 rad/s, observer 4x = [193 193] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.689      2.838 
+    phase margin [deg]     >= 45         48.448     48.002 
+    Ms [-]                 <= 1.6         1.610*     1.621*
+    chatter [V]            <= 0.25        0.214      0.229 
+    slowest pole [rad/s]   >= 0          17.050     17.050 
+    crossover wc [rad/s]   <= 40         41.857*    42.383*
+    gain margin [dB]       >= 6          11.359     11.252 
+    result: NOT met: Ms, crossover wc
+    run file(s): Model_pp_obs_20261126_233806_7.mat
+
+==== 36  wn27 z1.15 i0.5 obs4   (wn 27 rad/s, zeta 1.15, lambda = 0.5 x zeta*wn = 15.5 rad/s, observer 4x = [186 186] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.144      2.262 
+    phase margin [deg]     >= 45         52.368     51.922 
+    Ms [-]                 <= 1.6         1.523      1.533 
+    chatter [V]            <= 0.25        0.178      0.191 
+    slowest pole [rad/s]   >= 0          15.525     15.525 
+    crossover wc [rad/s]   <= 40         36.735     37.279 
+    gain margin [dB]       >= 6          12.334     12.213 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233815_7.mat
+
+==== 37  wn28 z1.15 i0.5 obs4   (wn 28 rad/s, zeta 1.15, lambda = 0.5 x zeta*wn = 16.1 rad/s, observer 4x = [192 192] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.305      2.433 
+    phase margin [deg]     >= 45         51.570     51.112 
+    Ms [-]                 <= 1.6         1.545      1.555 
+    chatter [V]            <= 0.25        0.194      0.208 
+    slowest pole [rad/s]   >= 0          16.100     16.100 
+    crossover wc [rad/s]   <= 40         38.655     39.202 
+    gain margin [dB]       >= 6          12.033     11.917 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233823_7.mat
+
+==== 38  wn29 z1.15 i0.5 obs4   (wn 29 rad/s, zeta 1.15, lambda = 0.5 x zeta*wn = 16.7 rad/s, observer 4x = [199 199] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.473      2.610 
+    phase margin [deg]     >= 45         50.771     50.304 
+    Ms [-]                 <= 1.6         1.566      1.577 
+    chatter [V]            <= 0.25        0.212      0.227 
+    slowest pole [rad/s]   >= 0          16.675     16.675 
+    crossover wc [rad/s]   <= 40         40.578*    41.129*
+    gain margin [dB]       >= 6          11.745     11.633 
+    result: NOT met: crossover wc
+    run file(s): Model_pp_obs_20261126_233831_7.mat
+
+==== 39  wn30 z1.15 i0.5 obs4   (wn 30 rad/s, zeta 1.15, lambda = 0.5 x zeta*wn = 17.2 rad/s, observer 4x = [206 206] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.646      2.793 
+    phase margin [deg]     >= 45         49.975     49.503 
+    Ms [-]                 <= 1.6         1.588      1.599 
+    chatter [V]            <= 0.25        0.230      0.246 
+    slowest pole [rad/s]   >= 0          17.250     17.250 
+    crossover wc [rad/s]   <= 40         42.504*    43.056*
+    gain margin [dB]       >= 6          11.468     11.359 
+    result: NOT met: crossover wc
+    run file(s): Model_pp_obs_20261126_233838_7.mat
+
+==== 40  wn31 z1.15 i0.5 obs4   (wn 31 rad/s, zeta 1.15, lambda = 0.5 x zeta*wn = 17.8 rad/s, observer 4x = [213 213] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.826      2.982 
+    phase margin [deg]     >= 45         49.183     48.708 
+    Ms [-]                 <= 1.6         1.611*     1.622*
+    chatter [V]            <= 0.25        0.248      0.266*
+    slowest pole [rad/s]   >= 0          17.825     17.825 
+    crossover wc [rad/s]   <= 40         44.431*    44.985*
+    gain margin [dB]       >= 6          11.201     11.095 
+    result: NOT met: Ms, chatter, crossover wc
+    run file(s): Model_pp_obs_20261126_233844_7.mat
+
+==== 41  wn27 z1.2 i0.5 obs4   (wn 27 rad/s, zeta 1.2, lambda = 0.5 x zeta*wn = 16.2 rad/s, observer 4x = [201 201] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.252      2.377 
+    phase margin [deg]     >= 45         53.043     52.560 
+    Ms [-]                 <= 1.6         1.527      1.537 
+    chatter [V]            <= 0.25        0.203      0.218 
+    slowest pole [rad/s]   >= 0          14.490     14.490 
+    crossover wc [rad/s]   <= 40         38.850     39.420 
+    gain margin [dB]       >= 6          12.156     12.038 
+    result: all met
+    run file(s): Model_pp_obs_20261126_233851_7.mat
+
+==== 42  wn28 z1.2 i0.5 obs4   (wn 28 rad/s, zeta 1.2, lambda = 0.5 x zeta*wn = 16.8 rad/s, observer 4x = [209 209] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.422      2.556 
+    phase margin [deg]     >= 45         52.188     51.696 
+    Ms [-]                 <= 1.6         1.549      1.559 
+    chatter [V]            <= 0.25        0.222      0.238 
+    slowest pole [rad/s]   >= 0          15.027     15.027 
+    crossover wc [rad/s]   <= 40         40.875*    41.447*
+    gain margin [dB]       >= 6          11.853     11.739 
+    result: NOT met: crossover wc
+    run file(s): Model_pp_obs_20261126_233858_7.mat
+
+==== 43  wn29 z1.2 i0.5 obs4   (wn 29 rad/s, zeta 1.2, lambda = 0.5 x zeta*wn = 17.4 rad/s, observer 4x = [216 216] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.598      2.742 
+    phase margin [deg]     >= 45         51.337     50.840 
+    Ms [-]                 <= 1.6         1.571      1.582 
+    chatter [V]            <= 0.25        0.242      0.259*
+    slowest pole [rad/s]   >= 0          15.564     15.564 
+    crossover wc [rad/s]   <= 40         42.902*    43.475*
+    gain margin [dB]       >= 6          11.563     11.452 
+    result: NOT met: chatter, crossover wc
+    run file(s): Model_pp_obs_20261126_233905_7.mat
+
+==== 44  wn30 z1.2 i0.5 obs4   (wn 30 rad/s, zeta 1.2, lambda = 0.5 x zeta*wn = 18.0 rad/s, observer 4x = [224 224] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.780      2.934 
+    phase margin [deg]     >= 45         50.492     49.992 
+    Ms [-]                 <= 1.6         1.594      1.605*
+    chatter [V]            <= 0.25        0.262*     0.281*
+    slowest pole [rad/s]   >= 0          16.100     16.100 
+    crossover wc [rad/s]   <= 40         44.930*    45.504*
+    gain margin [dB]       >= 6          11.283     11.176 
+    result: NOT met: Ms, chatter, crossover wc
+    run file(s): Model_pp_obs_20261126_233912_7.mat
+
+==== 45  wn31 z1.2 i0.5 obs4   (wn 31 rad/s, zeta 1.2, lambda = 0.5 x zeta*wn = 18.6 rad/s, observer 4x = [231 231] rad/s)
+    requirement            limit      motor 3165 motor 3166
+    peak voltage [V]       <= 6           2.969      3.133 
+    phase margin [deg]     >= 45         49.655     49.155 
+    Ms [-]                 <= 1.6         1.617*     1.629*
+    chatter [V]            <= 0.25        0.284*     0.303*
+    slowest pole [rad/s]   >= 0          16.637     16.637 
+    crossover wc [rad/s]   <= 40         46.959*    47.532*
+    gain margin [dB]       >= 6          11.014     10.914 
+    result: NOT met: Ms, chatter, crossover wc
+    run file(s): Model_pp_obs_20261126_233919_7.mat
+
+================ SUMMARY ================
+01  wn27 z1.1 i0.4 obs4        all met
+02  wn28 z1.1 i0.4 obs4        all met
+03  wn29 z1.1 i0.4 obs4        all met
+04  wn30 z1.1 i0.4 obs4        all met
+05  wn31 z1.1 i0.4 obs4        NOT met: crossover wc
+06  wn27 z1.15 i0.4 obs4       all met
+07  wn28 z1.15 i0.4 obs4       all met
+08  wn29 z1.15 i0.4 obs4       all met
+09  wn30 z1.15 i0.4 obs4       NOT met: crossover wc
+10  wn31 z1.15 i0.4 obs4       NOT met: crossover wc
+11  wn27 z1.2 i0.4 obs4        all met
+12  wn28 z1.2 i0.4 obs4        all met
+13  wn29 z1.2 i0.4 obs4        NOT met: crossover wc
+14  wn30 z1.2 i0.4 obs4        NOT met: chatter, crossover wc
+15  wn31 z1.2 i0.4 obs4        NOT met: chatter, crossover wc
+16  wn27 z1.1 i0.45 obs4       all met
+17  wn28 z1.1 i0.45 obs4       all met
+18  wn29 z1.1 i0.45 obs4       all met
+19  wn30 z1.1 i0.45 obs4       all met
+20  wn31 z1.1 i0.45 obs4       NOT met: crossover wc
+21  wn27 z1.15 i0.45 obs4      all met
+22  wn28 z1.15 i0.45 obs4      all met
+23  wn29 z1.15 i0.45 obs4      all met
+24  wn30 z1.15 i0.45 obs4      NOT met: crossover wc
+25  wn31 z1.15 i0.45 obs4      NOT met: chatter, crossover wc
+26  wn27 z1.2 i0.45 obs4       all met
+27  wn28 z1.2 i0.45 obs4       NOT met: crossover wc
+28  wn29 z1.2 i0.45 obs4       NOT met: chatter, crossover wc
+29  wn30 z1.2 i0.45 obs4       NOT met: chatter, crossover wc
+30  wn31 z1.2 i0.45 obs4       NOT met: Ms, chatter, crossover wc
+31  wn27 z1.1 i0.5 obs4        all met
+32  wn28 z1.1 i0.5 obs4        all met
+33  wn29 z1.1 i0.5 obs4        all met
+34  wn30 z1.1 i0.5 obs4        NOT met: crossover wc
+35  wn31 z1.1 i0.5 obs4        NOT met: Ms, crossover wc
+36  wn27 z1.15 i0.5 obs4       all met
+37  wn28 z1.15 i0.5 obs4       all met
+38  wn29 z1.15 i0.5 obs4       NOT met: crossover wc
+39  wn30 z1.15 i0.5 obs4       NOT met: crossover wc
+40  wn31 z1.15 i0.5 obs4       NOT met: Ms, chatter, crossover wc
+41  wn27 z1.2 i0.5 obs4        all met
+42  wn28 z1.2 i0.5 obs4        NOT met: crossover wc
+43  wn29 z1.2 i0.5 obs4        NOT met: chatter, crossover wc
+44  wn30 z1.2 i0.5 obs4        NOT met: Ms, chatter, crossover wc
+45  wn31 z1.2 i0.5 obs4        NOT met: Ms, chatter, crossover wc
+
+=== paste into scripts/plot/validate_controllers.m (section "Runs to compare") ===
+runs = {
+  'Model_pp_obs_20261126_233406_7.mat',  'PP',  'wn27 z1.1 i0.4 obs4'
+  'Model_pp_obs_20261126_233414_7.mat',  'PP',  'wn28 z1.1 i0.4 obs4'
+  'Model_pp_obs_20261126_233421_7.mat',  'PP',  'wn29 z1.1 i0.4 obs4'
+  'Model_pp_obs_20261126_233428_7.mat',  'PP',  'wn30 z1.1 i0.4 obs4'
+  'Model_pp_obs_20261126_233435_7.mat',  'PP',  'wn31 z1.1 i0.4 obs4'
+  'Model_pp_obs_20261126_233442_7.mat',  'PP',  'wn27 z1.15 i0.4 obs4'
+  'Model_pp_obs_20261126_233449_7.mat',  'PP',  'wn28 z1.15 i0.4 obs4'
+  'Model_pp_obs_20261126_233456_7.mat',  'PP',  'wn29 z1.15 i0.4 obs4'
+  'Model_pp_obs_20261126_233503_7.mat',  'PP',  'wn30 z1.15 i0.4 obs4'
+  'Model_pp_obs_20261126_233510_7.mat',  'PP',  'wn31 z1.15 i0.4 obs4'
+  'Model_pp_obs_20261126_233517_7.mat',  'PP',  'wn27 z1.2 i0.4 obs4'
+  'Model_pp_obs_20261126_233524_7.mat',  'PP',  'wn28 z1.2 i0.4 obs4'
+  'Model_pp_obs_20261126_233531_7.mat',  'PP',  'wn29 z1.2 i0.4 obs4'
+  'Model_pp_obs_20261126_233538_7.mat',  'PP',  'wn30 z1.2 i0.4 obs4'
+  'Model_pp_obs_20261126_233545_7.mat',  'PP',  'wn31 z1.2 i0.4 obs4'
+  'Model_pp_obs_20261126_233552_7.mat',  'PP',  'wn27 z1.1 i0.45 obs4'
+  'Model_pp_obs_20261126_233559_7.mat',  'PP',  'wn28 z1.1 i0.45 obs4'
+  'Model_pp_obs_20261126_233606_7.mat',  'PP',  'wn29 z1.1 i0.45 obs4'
+  'Model_pp_obs_20261126_233612_7.mat',  'PP',  'wn30 z1.1 i0.45 obs4'
+  'Model_pp_obs_20261126_233619_7.mat',  'PP',  'wn31 z1.1 i0.45 obs4'
+  'Model_pp_obs_20261126_233625_7.mat',  'PP',  'wn27 z1.15 i0.45 obs4'
+  'Model_pp_obs_20261126_233633_7.mat',  'PP',  'wn28 z1.15 i0.45 obs4'
+  'Model_pp_obs_20261126_233640_7.mat',  'PP',  'wn29 z1.15 i0.45 obs4'
+  'Model_pp_obs_20261126_233647_7.mat',  'PP',  'wn30 z1.15 i0.45 obs4'
+  'Model_pp_obs_20261126_233654_7.mat',  'PP',  'wn31 z1.15 i0.45 obs4'
+  'Model_pp_obs_20261126_233701_7.mat',  'PP',  'wn27 z1.2 i0.45 obs4'
+  'Model_pp_obs_20261126_233709_7.mat',  'PP',  'wn28 z1.2 i0.45 obs4'
+  'Model_pp_obs_20261126_233716_7.mat',  'PP',  'wn29 z1.2 i0.45 obs4'
+  'Model_pp_obs_20261126_233723_7.mat',  'PP',  'wn30 z1.2 i0.45 obs4'
+  'Model_pp_obs_20261126_233730_7.mat',  'PP',  'wn31 z1.2 i0.45 obs4'
+  'Model_pp_obs_20261126_233737_7.mat',  'PP',  'wn27 z1.1 i0.5 obs4'
+  'Model_pp_obs_20261126_233744_7.mat',  'PP',  'wn28 z1.1 i0.5 obs4'
+  'Model_pp_obs_20261126_233751_7.mat',  'PP',  'wn29 z1.1 i0.5 obs4'
+  'Model_pp_obs_20261126_233758_7.mat',  'PP',  'wn30 z1.1 i0.5 obs4'
+  'Model_pp_obs_20261126_233806_7.mat',  'PP',  'wn31 z1.1 i0.5 obs4'
+  'Model_pp_obs_20261126_233815_7.mat',  'PP',  'wn27 z1.15 i0.5 obs4'
+  'Model_pp_obs_20261126_233823_7.mat',  'PP',  'wn28 z1.15 i0.5 obs4'
+  'Model_pp_obs_20261126_233831_7.mat',  'PP',  'wn29 z1.15 i0.5 obs4'
+  'Model_pp_obs_20261126_233838_7.mat',  'PP',  'wn30 z1.15 i0.5 obs4'
+  'Model_pp_obs_20261126_233844_7.mat',  'PP',  'wn31 z1.15 i0.5 obs4'
+  'Model_pp_obs_20261126_233851_7.mat',  'PP',  'wn27 z1.2 i0.5 obs4'
+  'Model_pp_obs_20261126_233858_7.mat',  'PP',  'wn28 z1.2 i0.5 obs4'
+  'Model_pp_obs_20261126_233905_7.mat',  'PP',  'wn29 z1.2 i0.5 obs4'
+  'Model_pp_obs_20261126_233912_7.mat',  'PP',  'wn30 z1.2 i0.5 obs4'
+  'Model_pp_obs_20261126_233919_7.mat',  'PP',  'wn31 z1.2 i0.5 obs4'
+};

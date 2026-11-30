@@ -32,7 +32,6 @@ Thumbs.db
 desktop.ini
 
 # ---- pp design ----
-scripts/control/pole_placement/tools/check_design
 scripts/control/pole_placement/docs/
 data/sim/
 
