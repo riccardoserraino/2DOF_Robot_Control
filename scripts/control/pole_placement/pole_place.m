@@ -20,6 +20,9 @@ clear; clc; close all
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, 'utils'));                % pp_core.m is there
 run(fullfile(here, '..', '..', 'parameters.m'));   % motor models, limits, simulated plant
+if ~exist('ws_plant', 'var')        % Stribeck speed of the simulated plant (static friction),
+    ws_plant = 0.05;                % [rad/s] read by 'motor model' blocks; missing in parameters.m
+end
 
 %% 1. Settings (the only lines to change)
 traj_id = 7;                     % path read by the model (traj_select.m), 7 = traj_sequence
@@ -35,10 +38,10 @@ p_3166 = [-15.4, -37.4, -13.2];
 
 % design parameters: copy them from the design chosen by pp_tune_analyze
 % (label wn<wn> z<zeta> i<ifac> obs<obs_factor>, e.g. wn20 z1.2 i0.7 obs3)
-des.wn     = 24;                 % [rad/s] speed of the pair: higher = less error, more noise
+des.wn     = 28;                 % [rad/s] speed of the pair: higher = less error, more noise
 des.zeta   = 1.1;                % [-]     damping of the pair (> 1: two real poles)
-des.ifac   = 0.5;                % [-]     integral pole = ifac x zeta*wn (same as pp_tune)
-des.obs_factor = [3; 3];         % [-]     observer poles = obs_factor x fastest controller pole
+des.ifac   = 0.6;                % [-]     integral pole = ifac x zeta*wn (same as pp_tune)
+des.obs_factor = [2; 2];         % [-]     observer poles = obs_factor x fastest controller pole
 
 des.lambda = des.ifac*des.zeta*des.wn;   % [rad/s] integral pole used by pp_core:
                                          %         friction errors removed in ~4/lambda s
@@ -53,7 +56,7 @@ cfg.w_noise = 100;               % [rad/s] chatter = largest controller gain abo
 
 % requirements (checked, not imposed), in the order of the table
 lim    = [4.8;    % [V]     peak voltage on the test step (80 % of Vmax: disturbance margin)
-          45;     % [deg]   phase margin, with the delay Td
+          60;     % [deg]   phase margin, with the delay Td
           1.6;    % [-]     Ms = peak of |1/(1+L)|, with the delay Td (GM >= 2.7, PM >= 36 deg)
           0.25;   % [V]     chatter: voltage jump from one encoder count (same as pp_tune)
           10;     % [rad/s] slowest pole
@@ -61,6 +64,7 @@ lim    = [4.8;    % [V]     peak voltage on the test step (80 % of Vmax: disturb
                   %         Above ~40 rad/s the loop relies on the model beyond the
                   %         mechanical pole 1/tau (~26 rad/s) and amplifies encoder noise
           6];     % [dB]    gain margin, with the delay Td (Ms <= 1.6 already gives >= 8.5 dB)
+
 
 %% 2. Design (controller model = plant of parameters.m) and Simulink variables
 if strcmp(mode, 'poles')

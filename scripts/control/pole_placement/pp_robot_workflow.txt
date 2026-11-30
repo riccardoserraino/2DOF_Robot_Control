@@ -1,0 +1,235 @@
+==============================================================================
+ POLE PLACEMENT ON THE REAL ROBOT  -  experimental workflow for the final report
+==============================================================================
+
+ Target (same as the best PID):  PM >= 60 deg  at  wc <= 40 rad/s
+ Companion file: pp_model_workflow.txt (simulation twins and pp_optimize)
+
+
+------------------------------------------------------------------------------
+ OVERVIEW
+------------------------------------------------------------------------------
+
+ Phase 1  OBSERVER SPEED     same controller, 6 observer speeds
+                             -> which observer pole makes the robot ring
+                             -> result: p_obs* (fastest observer pole without ringing)
+
+ Phase 2  CONTROLLER TUNING  observer pole fixed at p_obs*
+                             base design B0 + 3 runs for each parameter (wn, zeta, ifac)
+                             -> what each parameter does to margins, errors, voltage
+
+ Phase 3  OPTIMIZATION       pp_optimize in simulation, started from the PID
+                             -> 2 designs (F, T) run on the robot, compared with the PID
+
+ Robot runs:  PID 1  +  phase 1  6  +  phase 2  10  +  phase 3  2   =  about 19 runs
+
+
+------------------------------------------------------------------------------
+ THEORY IN SHORT
+------------------------------------------------------------------------------
+
+ Delay      The 4.5 ms loop delay costs  wc * Td  of phase: 10 deg at 40 rad/s.
+
+ PM 60      With zeta 1.1-1.3 (old designs) PM stays at 51-55 deg at wc 40.
+            zeta = 1.5 splits the pair into a FAST pole (73 rad/s, gives the bandwidth)
+            and a SLOW pole (10.7 rad/s); a small ifac (0.25, lambda 10.5 rad/s) keeps the
+            integral phase lag low  ->  PM 60.4 at wc 39.3-40.1.
+            Price: poles around 10 rad/s -> friction and disturbances are removed more
+            slowly (the feedforward still does the tracking).
+
+ PID        pid_tune.m designs PM 60 at wc 40 WITHOUT the delay -> on the robot about
+            50 deg. The pole placement below has 60 deg WITH the delay.
+
+ Observer   p_obs = obs_factor * p_fast,   p_fast = wn * (zeta + sqrt(zeta^2 - 1))
+            capped at 250 rad/s (first observer pole) and 300 rad/s (second).
+            Euler discretization at Ts = 2 ms is accurate only for |p_obs|*Ts < ~0.4,
+            i.e. p_obs < ~200 rad/s. Earlier robot evidence: 140 fine, 234 rang.
+
+
+------------------------------------------------------------------------------
+ COMMON SETTINGS  (identical for every run)
+------------------------------------------------------------------------------
+
+ Path           traj_id = 7  (benchmark 55.2 s: circle, square, rhombus, eight)
+ Friction FF    ff_scale, ff_lead in parameters.m: choose ff_scale once, keep it fixed
+ Robot model    CNC_pp_obs.slx
+                  - controllers with Friction FF + Remove FF
+                  - NO Transport Delay inside the controllers
+                  - disturbance step = 0
+ pole_place.m   mode = 'params'
+                section 1, lim:  phase margin 45 -> 60   (wc stays 40)
+                only these 4 lines change between runs:
+                  des.wn = ..;  des.zeta = ..;  des.ifac = ..;  des.obs_factor = [..; ..];
+
+ Notes on the pole_place table
+   - "slowest pole" (limit 10 rad/s) marks with * the designs with poles below 10 rad/s:
+     it is the trade-off of PM 60, keep it as information, not as a failure.
+   - peak voltage on the 3 deg test step is 1.6-2.9 V for every design (limit 4.8 V).
+   - its values may differ from the tables below by +-0.3 deg (rounding).
+
+
+------------------------------------------------------------------------------
+ FOR EVERY RUN  (checklist)
+------------------------------------------------------------------------------
+
+  [ ] 1. write the 4 lines in pole_place.m, run it
+  [ ] 2. note from its table: PM, Ms, wc, observer pole
+  [ ] 3. build CNC_pp_obs, run on the robot, save with run_and_save
+  [ ] 4. note: robot file name
+  [ ] 5. note: ringing yes/no, period (-> frequency), which motor, where
+         (corners / standstill / fast levels)
+  [ ] 6. sim twin with the same line (required in phases 2-3): pp_model_workflow.txt
+
+
+==============================================================================
+ PHASE 1  -  OBSERVER SPEED
+==============================================================================
+
+ Controller fixed = B0:  wn 28, zeta 1.5, ifac 0.25
+   (p_fast 73.3 rad/s, slow pole 10.7 rad/s, lambda 10.5 rad/s)
+ Only des.obs_factor changes. Run from slow to fast.
+ STOP at the first run that rings clearly: that is the result.
+
+   des.wn = 28; des.zeta = 1.5; des.ifac = 0.25; des.obs_factor = [X; X];
+
+ run   | X    | p_obs [rad/s] | wc [rad/s] | PM [deg] | Ms   | GM [dB] | chatter [V]
+ ------+------+---------------+------------+----------+------+---------+------------
+ O1.5  | 1.5  |  110          | 29.4-29.9  | 58.0 *   | 1.50 | 12.5    | 0.120
+ O2    | 2    |  147          | 34.1-34.8  | 59.2 *   | 1.50 | 12.2    | 0.169
+ O2.5  | 2.5  |  183          | 37.9-38.6  | 60.1     | 1.50 | 12.0    | 0.219
+ O3    | 3    |  220          | 41.0-41.7 *| 60.8     | 1.50 | 12.0    | 0.269
+ O3.5  | 3.5  |  250 / 257    | 43.3-44.1 *| 61.3     | 1.50 | 11.9    | 0.315 *
+ O4    | 4    |  250 / 293    | 44.4-45.0 *| 61.6     | 1.49 | 11.9    | 0.338 *
+ (* = requirement not met)
+
+ What it shows
+   - controller poles unchanged, margins almost unchanged (PM 58-62, Ms 1.50):
+     the only real change is the observer speed;
+   - slow observer (O1.5, O2): a little less PM and bandwidth (the estimate lags);
+   - fast observer: more chatter and, on the robot, ringing (Euler + encoder noise);
+   - the linear margins do not predict the ringing: the robot sets the limit.
+
+ RESULT    p_obs* = ________ rad/s     (expected ~180-200, i.e. O2.5)
+
+
+==============================================================================
+ PHASE 2  -  CONTROLLER TUNING  (observer pole fixed at p_obs*)
+==============================================================================
+
+ Keep the observer POLE constant, not the factor: when wn or zeta change, p_fast changes.
+     des.obs_factor = p_obs* / p_fast
+ Columns "obs@200" and "obs@160": the factor for p_obs* = 200 or 160 rad/s.
+
+ Run B0 once, then 3 runs for each parameter (the other two stay at B0).
+ Order: inside each group the runs that keep PM >= 60 first, the one beyond last.
+
+ Base
+ run | wn | zeta | ifac | obs@200 | obs@160 | p_fast | slow | lambda | wc        | PM   | Ms   | GM   | chatter
+ ----+----+------+------+---------+---------+--------+------+--------+-----------+------+------+------+--------
+ B0  | 28 | 1.50 | 0.25 | 2.73    | 2.18    | 73.3   | 10.7 | 10.5   | 39.3-40.1 | 60.4 | 1.50 | 12.0 | 0.241
+
+ Group W - natural frequency wn  (zeta 1.5, ifac 0.25)
+ run | wn | zeta | ifac | obs@200 | obs@160 | p_fast | slow | lambda | wc        | PM   | Ms   | GM   | chatter
+ ----+----+------+------+---------+---------+--------+------+--------+-----------+------+------+------+--------
+ W1  | 24 | 1.50 | 0.25 | 3.18    | 2.55    | 62.8   |  9.2 |  9.0   | 33.1-33.9 | 65.6 | 1.42 | 13.3 | 0.198
+ W2  | 26 | 1.50 | 0.25 | 2.94    | 2.35    | 68.1   |  9.9 |  9.8   | 36.3-37.0 | 62.9 | 1.46 | 12.6 | 0.220
+ W3  | 30 | 1.50 | 0.25 | 2.55    | 2.04    | 78.5   | 11.5 | 11.2   | 42.3-42.9*| 58.1*| 1.54 | 11.5 | 0.263
+
+ Group Z - damping zeta  (wn 28, ifac 0.25)
+ run | wn | zeta | ifac | obs@200 | obs@160 | p_fast | slow | lambda | wc        | PM   | Ms   | GM   | chatter
+ ----+----+------+------+---------+---------+--------+------+--------+-----------+------+------+------+--------
+ Z1  | 28 | 1.20 | 0.25 | 3.83    | 3.07    | 52.2   | 15.0 |  8.4   | 33.8-34.4 | 59.9*| 1.44 | 13.2 | 0.190
+ Z2  | 28 | 1.30 | 0.25 | 3.35    | 2.68    | 59.7   | 13.1 |  9.1   | 35.6-36.3 | 60.4 | 1.46 | 12.7 | 0.207
+ Z3  | 28 | 1.70 | 0.25 | 2.32    | 1.86    | 86.1   |  9.1 | 11.9   | 43.0-43.8*| 59.7*| 1.54 | 11.4 | 0.275
+
+ Group I - integral pole ifac  (wn 28, zeta 1.5)
+ run | wn | zeta | ifac | obs@200 | obs@160 | p_fast | slow | lambda | wc        | PM   | Ms   | GM   | chatter
+ ----+----+------+------+---------+---------+--------+------+--------+-----------+------+------+------+--------
+ I1  | 28 | 1.50 | 0.15 | 2.73    | 2.18    | 73.3   | 10.7 |  6.3   | 35.6-36.4 | 66.7 | 1.44 | 12.7 | 0.221
+ I2  | 28 | 1.50 | 0.20 | 2.73    | 2.18    | 73.3   | 10.7 |  8.4   | 37.6-38.2 | 63.4 | 1.47 | 12.4 | 0.231
+ I3  | 28 | 1.50 | 0.40 | 2.73    | 2.18    | 73.3   | 10.7 | 16.8   | 44.5-45.0*| 53.6*| 1.59 | 11.0 | 0.271
+
+ slow   = slow pole of the pair  wn*(zeta - sqrt(zeta^2 - 1))
+ lambda = integral pole  ifac*zeta*wn
+ *      = beyond PM 60 / wc 40  (shows WHERE the margins end)
+
+ Example line (B0, p_obs* = 200):
+   des.wn = 28; des.zeta = 1.5; des.ifac = 0.25; des.obs_factor = [2.73; 2.73];
+
+ What each group shows (4 points per curve: 3 runs + B0)
+   W  wn up    -> wc up, smaller tracking error; PM down, Ms and chatter up.
+   Z  zeta up  -> faster p_fast (more bandwidth, PM about the same) but a SLOWER slow pole:
+                  slower recovery after reversals and friction.
+   I  ifac up  -> faster integral: friction and disturbances removed sooner;
+                  PM down, Ms up.  I1 = most margin (66.7 deg) but slowest integral.
+
+ For each run, robot vs sim twin: contour RMS/max, tip RMS/max, peak voltage.
+ KEY CHECK: rank the 10 designs by contour RMS on the robot and in simulation.
+ Same order -> the model predicts the effect of the parameters -> phase 3 is justified.
+
+
+==============================================================================
+ PHASE 3  -  pp_optimize FROM THE PID, THEN THE ROBOT
+==============================================================================
+
+ Simulation part: pp_model_workflow.txt, section B (settings and checks).
+ It returns two designs, each with its pole_place.m line:
+   F = most margin at the highest bandwidth   (frequency search, no simulation)
+   T = lowest tip + contour error inside PM >= 60, wc <= 40   (trajectory search)
+
+ Before running them on the robot: check the observer pole printed for F and T.
+ If it is above p_obs*:  des.obs_factor = p_obs* / p_fast  (same controller poles).
+
+ Robot runs:  OPT-F, OPT-T
+
+
+------------------------------------------------------------------------------
+ FINAL COMPARISON  (validate_controllers.m, robot runs, traj_id = 7)
+------------------------------------------------------------------------------
+
+   PID  |  B0  |  best of phase 2  |  OPT-F  |  OPT-T
+
+   columns: contour RMS/max, tip RMS/max, peak voltage, PM, Ms, wc, observer pole, ringing
+   for OPT-T also: simulated vs measured error
+
+
+------------------------------------------------------------------------------
+ JUSTIFICATION OF pp_optimize IN THE REPORT
+------------------------------------------------------------------------------
+
+ 1. Phase 2 measures on the robot how each parameter changes errors and margins,
+    and shows that robot and simulation rank the designs the same way.
+ 2. So the optimum can be searched in simulation: pp_optimize moves wn, zeta, ifac
+    together (continuous, not a coarse grid) in ~30 simulations, keeping every
+    requirement (PM >= 60 and wc <= 40 with the delay, Ms, chatter, peak voltage).
+ 3. It starts from the PID (PM 60 at wc 40 without the delay, ~50 with it):
+    the result is "the PID made better", with 60 deg of REAL margin.
+ 4. The robot confirms it: OPT-T at least as good as the best phase 2 design,
+    with the observer pole of phase 1.
+
+
+------------------------------------------------------------------------------
+ RUN SHEET  (fill in)
+------------------------------------------------------------------------------
+
+ code  | wn  zeta  ifac  obs | PM  | Ms  | wc  | p_obs | robot file | sim file | ringing | con RMS/max | tip RMS/max | peak V
+ ------+---------------------+-----+-----+-----+-------+------------+----------+---------+-------------+-------------+-------
+ PID   |                     |     |     |     |       |            |          |         |             |             |
+ O1.5  |                     |     |     |     |       |            |          |         |             |             |
+ O2    |                     |     |     |     |       |            |          |         |             |             |
+ O2.5  |                     |     |     |     |       |            |          |         |             |             |
+ O3    |                     |     |     |     |       |            |          |         |             |             |
+ O3.5  |                     |     |     |     |       |            |          |         |             |             |
+ O4    |                     |     |     |     |       |            |          |         |             |             |
+ B0    |                     |     |     |     |       |            |          |         |             |             |
+ W1    |                     |     |     |     |       |            |          |         |             |             |
+ W2    |                     |     |     |     |       |            |          |         |             |             |
+ W3    |                     |     |     |     |       |            |          |         |             |             |
+ Z1    |                     |     |     |     |       |            |          |         |             |             |
+ Z2    |                     |     |     |     |       |            |          |         |             |             |
+ Z3    |                     |     |     |     |       |            |          |         |             |             |
+ I1    |                     |     |     |     |       |            |          |         |             |             |
+ I2    |                     |     |     |     |       |            |          |         |             |             |
+ I3    |                     |     |     |     |       |            |          |         |             |             |
+ OPT-F |                     |     |     |     |       |            |          |         |             |             |
+ OPT-T |                     |     |     |     |       |            |          |         |             |             |

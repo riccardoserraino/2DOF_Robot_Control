@@ -41,9 +41,9 @@ model_name = 'Model_pp_obs';             % simulation model in slx/
 traj_id    = 7;                          % path (traj_select.m), 7 = traj_sequence
 
 pair   = 'real';                         % 'real' (design B) or 'complex' (design A)
-start  = 'manual';                       % 'manual' = x0 below, 'pid' = poles of pid_tune.m
+start  = 'pid';                       % 'manual' = x0 below, 'pid' = poles of pid_tune.m
 search_obs = false;                      % true: the observer factor is searched too
-x0     = [28, 1.15, 0.40, 5];            % start [wn, zeta, ifac, obs] (e.g. pp_tune winner)
+x0     = [28, 1.15, 0.40, 3];            % start [wn, zeta, ifac, obs] (e.g. pp_tune winner)
 % Starts that meet the requirements below (best of the pp_tune sweeps with wc <= 40), one per
 % observer: copy one line into x0.        wc [rad/s]   PM [deg]  Ms    chatter [V]
 %   x0 = [29, 1.30, 0.35, 3  ];         % 39.1-39.7    54.5     1.54  0.215
@@ -61,8 +61,8 @@ step0        = [2, 0.05, 0.05, 0.5];     % first steps of the search in [wn, zet
 
 w_freq   = [2, 1, 1, 0];                 % weights of [bandwidth wc, Ms, PM, chatter]
 w_traj   = [1, 0, 1, 0];                 % weights of [tip RMS, tip max, contour RMS, contour max]
-max_freq = 1;                          % max designs tried by the frequency search (no sims)
-max_runs = 1;                           % max SIMULATIONS of the trajectory search (~10 s each)
+max_freq = 300;                          % max designs tried by the frequency search (no sims)
+max_runs = 30;                           % max SIMULATIONS of the trajectory search (~10 s each)
 t_skip   = 1.5;                          % [s]  errors after the hold of the path (as analyze)
 % reference run, only to compare the voltage with a design that RANG on the robot
 % (lab: wn39 z0.9 lambda 11 obs6 -> observer 234 rad/s, data/lab/CNC_pp_obs_square_66_1.mat)
@@ -73,10 +73,10 @@ f_hf     = 20;                           % [Hz] HF voltage = content above f_hf 
 cfg = struct('Ts', 0.002, 'obs_max', [250; 300], 'Td', 0.001 + 0.0035, 'beta', 1, ...
              'R', 3, 'q', 360/4096, 'w_noise', 100);
 %      limit   tolerance  (> 0: may be missed by that fraction, < 0: stricter)
-req = [ 6,     -0.10;     % [V]     peak voltage on the test step (effective 5.4)
-       45,     -0.05;     % [deg]   phase margin                  (effective 47.25)
+req = [ 6,     0;     % [V]     peak voltage on the test step (effective 5.4)
+       50,     0;     % [deg]   phase margin                  (effective 47.25)
         1.6,    0;        % [-]     Ms
-        0.25,   0.1;      % [V]     chatter                       (effective 0.275)
+        0.275,   0;      % [V]     chatter                       (effective 0.275)
         0,      0;        % [rad/s] slowest pole (0 = off, as in pp_tune)
        40,      0;        % [rad/s] crossover wc                  (effective 40)
         6,      0];       % [dB]    gain margin

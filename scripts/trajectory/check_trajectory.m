@@ -18,9 +18,9 @@
 % 6. Simulink run (stop time = simulation length), voltage and tracking of the laps.
 % 7. Speeds for the target voltages (bisection on the formula above).
 
-% traj_id:
-% 1/2 square, 3/4 circle
-% 5/6 triangle, 7/8 star (odd = one speed, even = speed levels)
+% traj_id (numbers of traj_select.m, table in README.md):
+% 1 square, 2 square speed levels, 3 circle, 4 triangle, 5 star, 6 rhombus,
+% 7 benchmark traj_sequence, 8 figure eight
 
 clear; clc; close all
 % the path files (this folder) on the MATLAB path before any @function handle is made
@@ -40,7 +40,7 @@ stop_from_path = true;          % true : simulate exactly the whole path (Stop T
                                 %        this run only, the model is not saved)
                                 % false: keep the Stop Time saved in the model
 model_name = 'Model_pp_obs';    % Simulink model in slx/
-controller_setup = fullfile('scripts', 'control', 'pp_design', 'pole_place.m');   % or design_pp.m
+controller_setup = fullfile('scripts', 'control', 'pole_placement', 'pole_place.m');
                                 % setup script that publishes the Simulink variables;
                                 % '' = simulate with the variables already loaded
 % Assumption: phi = motor 3165, theta = motor 3166.
@@ -223,7 +223,7 @@ fprintf('After changing speeds, run again: STOP TIME TO SET is printed at the to
 
 % name of the tested trajectory (numbers of traj_select.m)
 traj_names = {'square_single', 'square_speeds', 'circle_single', 'triangle_single', ...
-              'star_single', 'rhombus_single', 'traj_sequence'};
+              'star_single', 'rhombus_single', 'traj_sequence', 'eight_single'};
 if traj_id >= 1 && traj_id <= numel(traj_names), tname = traj_names{traj_id};
 else, tname = 'unknown'; end
 fprintf('\n========== TRAJECTORY TESTED: %s (traj_id = %d) ==========\n', tname, traj_id);
@@ -306,7 +306,7 @@ end
 
 function n = shape_name(code, default)
 % Name of a shape code of traj_sequence.m (0 = path with one shape)
-names = {'square', 'circle', 'rhombus'};
+names = {'square', 'circle', 'rhombus', 'eight'};
 if code >= 1 && code <= numel(names), n = names{code};
 elseif nargin > 1, n = default;
 else, n = '';

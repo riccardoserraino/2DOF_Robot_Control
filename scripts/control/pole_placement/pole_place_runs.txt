@@ -1,0 +1,147 @@
+==============================================================================
+ POLE_PLACE.M  -  lines to write for every robot run (pp_robot_workflow.txt)
+==============================================================================
+
+ How to use: open scripts/control/pole_placement/pole_place.m, section 1.
+ Copy the 4 'des.' lines of the run over the existing ones, run pole_place.m,
+ build CNC_pp_obs, run the robot. Nothing else changes between runs.
+
+
+------------------------------------------------------------------------------
+ 0. ONCE, BEFORE THE FIRST RUN  (section 1 of pole_place.m)
+------------------------------------------------------------------------------
+
+traj_id = 7;                     % benchmark (circle, square, rhombus, eight), 55.2 s
+mode    = 'params';
+
+% requirements: only the phase margin changes (45 -> 60)
+lim    = [4.8;    % [V]     peak voltage on the test step
+          60;     % [deg]   phase margin, with the delay Td      <-- was 45
+          1.6;    % [-]     Ms
+          0.25;   % [V]     chatter
+          10;     % [rad/s] slowest pole (a * here is the price of PM 60, not a failure)
+          40;     % [rad/s] crossover wc
+          6];     % [dB]    gain margin
+
+Leave everything else (cfg.Ts, cfg.Td, cfg.obs_max, ...) as it is.
+
+
+------------------------------------------------------------------------------
+ PID  -  reference run (not pole_place.m)
+------------------------------------------------------------------------------
+
+scripts/control/pid_tune.m, section 2:
+wc = 40;                         % [rad/s]
+pm = 60;                         % [deg]
+Run pid_tune.m, then build and run CNC_pid_ff.
+
+
+------------------------------------------------------------------------------
+ PHASE 1  -  OBSERVER SPEED   (controller = B0, only obs_factor changes)
+------------------------------------------------------------------------------
+ From slow to fast. STOP at the first run that rings clearly.
+
+% O1.5   observer pole 110 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [1.5; 1.5];
+
+% O2   observer pole 147 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [2; 2];
+
+% O2.5   observer pole 183 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [2.5; 2.5];
+
+% O3   observer pole 220 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [3; 3];
+
+% O3.5   observer pole 250 / 257 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [3.5; 3.5];
+
+% O4   observer pole 250 / 293 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [4; 4];
+
+ RESULT:  p_obs* = fastest observer pole that did NOT ring = ________ rad/s
+ -> in phase 2 use the block for 200 rad/s or for 160 rad/s (closest to p_obs*);
+    any other value:  obs_factor = p_obs* / p_fast  (p_fast written in each line).
+
+
+------------------------------------------------------------------------------
+ PHASE 2  -  CONTROLLER TUNING   (observer pole fixed)
+------------------------------------------------------------------------------
+ B0 once, then 3 runs per group. In each group the last run goes beyond PM 60 / wc 40.
+
+ --- observer pole p_obs* = 200 rad/s ---
+
+% base
+% B0  base               p_fast  73.3 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [2.73; 2.73];
+% group W - wn   (zeta 1.5, ifac 0.25)
+% W1  wn 24              p_fast  62.8 rad/s
+des.wn = 24;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [3.18; 3.18];
+% W2  wn 26              p_fast  68.1 rad/s
+des.wn = 26;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [2.94; 2.94];
+% W3  wn 30 (beyond)     p_fast  78.5 rad/s
+des.wn = 30;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [2.55; 2.55];
+% group Z - zeta (wn 28, ifac 0.25)
+% Z1  zeta 1.2           p_fast  52.2 rad/s
+des.wn = 28;  des.zeta = 1.2;  des.ifac = 0.25;  des.obs_factor = [3.83; 3.83];
+% Z2  zeta 1.3           p_fast  59.7 rad/s
+des.wn = 28;  des.zeta = 1.3;  des.ifac = 0.25;  des.obs_factor = [3.35; 3.35];
+% Z3  zeta 1.7 (beyond)  p_fast  86.1 rad/s
+des.wn = 28;  des.zeta = 1.7;  des.ifac = 0.25;  des.obs_factor = [2.32; 2.32];
+% group I - ifac (wn 28, zeta 1.5)
+% I1  ifac 0.15          p_fast  73.3 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.15;  des.obs_factor = [2.73; 2.73];
+% I2  ifac 0.20          p_fast  73.3 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.2;  des.obs_factor = [2.73; 2.73];
+% I3  ifac 0.40 (beyond) p_fast  73.3 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.4;  des.obs_factor = [2.73; 2.73];
+
+ --- observer pole p_obs* = 160 rad/s ---
+
+% base
+% B0  base               p_fast  73.3 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [2.18; 2.18];
+% group W - wn   (zeta 1.5, ifac 0.25)
+% W1  wn 24              p_fast  62.8 rad/s
+des.wn = 24;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [2.55; 2.55];
+% W2  wn 26              p_fast  68.1 rad/s
+des.wn = 26;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [2.35; 2.35];
+% W3  wn 30 (beyond)     p_fast  78.5 rad/s
+des.wn = 30;  des.zeta = 1.5;  des.ifac = 0.25;  des.obs_factor = [2.04; 2.04];
+% group Z - zeta (wn 28, ifac 0.25)
+% Z1  zeta 1.2           p_fast  52.2 rad/s
+des.wn = 28;  des.zeta = 1.2;  des.ifac = 0.25;  des.obs_factor = [3.07; 3.07];
+% Z2  zeta 1.3           p_fast  59.7 rad/s
+des.wn = 28;  des.zeta = 1.3;  des.ifac = 0.25;  des.obs_factor = [2.68; 2.68];
+% Z3  zeta 1.7 (beyond)  p_fast  86.1 rad/s
+des.wn = 28;  des.zeta = 1.7;  des.ifac = 0.25;  des.obs_factor = [1.86; 1.86];
+% group I - ifac (wn 28, zeta 1.5)
+% I1  ifac 0.15          p_fast  73.3 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.15;  des.obs_factor = [2.18; 2.18];
+% I2  ifac 0.20          p_fast  73.3 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.2;  des.obs_factor = [2.18; 2.18];
+% I3  ifac 0.40 (beyond) p_fast  73.3 rad/s
+des.wn = 28;  des.zeta = 1.5;  des.ifac = 0.4;  des.obs_factor = [2.18; 2.18];
+
+
+------------------------------------------------------------------------------
+ PHASE 3  -  OPTIMIZED DESIGNS   (lines printed by pp_optimize)
+------------------------------------------------------------------------------
+ pp_optimize prints, for F and for T, a line like:
+   pole_place.m: des.wn = ..; des.zeta = ..; des.ifac = ..; des.obs_factor = [..; ..];
+ Copy it here and check the observer pole it prints. If it is above p_obs*:
+   p_fast = wn*(zeta + sqrt(zeta^2 - 1))   ->   des.obs_factor = p_obs* / p_fast
+
+% OPT-F
+des.wn = ____;  des.zeta = ____;  des.ifac = ____;  des.obs_factor = [____; ____];
+
+% OPT-T
+des.wn = ____;  des.zeta = ____;  des.ifac = ____;  des.obs_factor = [____; ____];
+
+
+------------------------------------------------------------------------------
+ CHECK AFTER EVERY RUN OF pole_place.m
+------------------------------------------------------------------------------
+  - observer pole printed = the one expected for the run
+  - PM, Ms, wc as in pp_robot_workflow.txt (+-0.3 deg)
+  - then: build CNC_pp_obs, run, run_and_save, write the file name in the run sheet
