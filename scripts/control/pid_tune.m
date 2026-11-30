@@ -1,7 +1,8 @@
 %% PID DESIGN + WORKSPACE LOADER
-% Run before Model_pid_ff.slx / CNC_pid_ff.slx (setup.m runs it).
+% Run before Model_pid_ff.slx / CNC_pid_ff.slx (setup.m runs it). No 'clear': trajectory and
+% test switches already in the workspace are kept.
 % Controller of the Simulink PID block: C(s) = Kp + Ki/s + Kd*N*s/(s + N)
-clear; clc; close all
+clc; close all
 here = fileparts(mfilename('fullpath'));
 run(fullfile(here, '..', 'parameters.m'));      % identified k, tau, delay, w_id
 

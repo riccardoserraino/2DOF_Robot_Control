@@ -19,12 +19,11 @@
 %      (scripts/setup_tools/prepare_cnc_model.m): From Workspace traj_ref present, switches on
 %      the trajectory, rate limiters fast enough. "!!" lines = to fix by hand in Simulink.
 %      Set in memory only: Stop time, External mode buffer, single simulation output off.
-%   5) the variables of each design go into the MODEL WORKSPACE of its model.
-%      Every controller uses the identified k_xxxx_load / tau_xxxx_load; the Model_* simulate
-%      the motor with k/tau_xxxx_plant, delay and Coulomb friction (parameters.m).
-%      With the model workspace each model reads its own values, so the three can be built
-%      one after the other without running the design scripts again.
-%      If you change a design (pid_tune, pole_place, kf_lab.mat), run setup again.
+%   5) the variables of every design go into the BASE workspace (the model workspaces are
+%      emptied): every controller uses the identified k_xxxx_load / tau_xxxx_load, so one value
+%      is enough. To change a design during the session, run only its script (e.g. pid_tune):
+%      no need to run setup again. The Model_* simulate the motor with k/tau_xxxx_plant,
+%      delay and Coulomb friction (parameters.m).
 %   6) goes to build/, where QUARC writes the generated code
 %
 % After a run done by hand: salvaprove('CNC_xxx') (data/lab/) or, for the LQG analysis,
@@ -115,8 +114,6 @@ traj     = genera_traiettoria(setup_cfg.trajectory, setup_cfg.traj_options{:});
 traj_ref = traj.dati;                     % From Workspace: [t x y vx vy ax ay]
 
 %% ===== Base workspace: the variables of all the designs =====
-% (pole placement first, then PID and LQG: in the base workspace k_xxxx_load / tau_xxxx_load
-%  are the identified values; CNC_pp_obs reads its own from its model workspace)
 for setup_m = {'CNC_pp_obs', 'CNC_pid_ff', 'CNC_LQG'}
     put_in_base(setup_des.(setup_m{1}));
 end
@@ -129,8 +126,7 @@ for setup_i = 1:numel(setup_cfg.models)
     load_system(fullfile(setup_root, 'slx', [setup_m '.slx']));
     setup_rep = prepare_cnc_model(setup_m, traj);
     fprintf('  %s\n', setup_rep{:});
-    setup_n = fill_model_workspace(setup_m, setup_des.(setup_m));
-    fprintf('  %d design variables in the model workspace\n', setup_n);
+    clear(get_param(setup_m, 'ModelWorkspace'));   % values only from the base workspace
     setup_report.(setup_m) = setup_rep;
 end
 
@@ -166,10 +162,10 @@ setup_info = struct('root', setup_root, 'cfg', setup_cfg, 'designs', setup_des, 
 fprintf('\nReady: trajectory ''%s'' (%.2f s) on %s.\n', traj.nome, traj.durata, strjoin(setup_cfg.models, ', '));
 fprintf('Working folder: build/. Next: start  (or Build + Connect + Run of one model by hand).\n');
 fprintf(['Remember: the models must be BUILT again after setup (start.m does it). ' ...
-         'If you close a model, answer "No" to save: setup did not change any block,\n' ...
-         'only the run settings and the model workspace, which it refills every time.\n']);
+         'Keep the models open: Stop time and External mode buffer are set in memory only.\n' ...
+         'If you close a model, answer "No" to save: setup did not change any block.\n']);
 clear setup_i setup_m setup_mm setup_f setup_v setup_k setup_K setup_po setup_fr setup_rep ...
-      setup_n setup_ans setup_prefix setup_kf setup_kf_date setup_kf_path setup_build setup_report setup_des setup_cfg setup_root
+      setup_ans setup_prefix setup_kf setup_kf_date setup_kf_path setup_build setup_report setup_des setup_cfg setup_root
 
 %% ===== local functions =====
 function S = rmfield_if(S, names)
@@ -179,20 +175,5 @@ end
 function put_in_base(V)
 for f = fieldnames(V).'
     assignin('base', f{1}, V.(f{1}));
-end
-end
-
-function n = fill_model_workspace(model, V)
-% only the values a block can use: numbers, logicals, structs (kf3165: struct with an ss
-% inside), text. tf / pid / options objects of the design scripts are left out.
-mws = get_param(model, 'ModelWorkspace');
-clear(mws);
-n = 0;
-for f = fieldnames(V).'
-    v = V.(f{1});
-    if isnumeric(v) || islogical(v) || isstruct(v) || ischar(v)
-        assignin(mws, f{1}, v);
-        n = n + 1;
-    end
 end
 end

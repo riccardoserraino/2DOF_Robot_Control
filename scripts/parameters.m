@@ -60,9 +60,10 @@ else
 end
 
 %% 6. Test switches (blocks added by setup_tools/add_test_switches.m)
-% setup.m overwrites them with setup_cfg.test; run_and_save stores them in every run.
-ff_on      = 1;      % feedforward: 1 on, 0 off
-fc_on      = 0;      % Coulomb compensation Vc*tanh(dphi_ref/w_eps) in the feedforward: 1 on, 0 off
-d_amp_3165 = 0;      % input disturbance on motor 3165 [V] (0 = none)
-d_amp_3166 = 0;      % input disturbance on motor 3166 [V]
-d_time     = 5;      % time of the disturbance step [s]
+% Default values only if not set yet: a value written in the command window (ff_on = 0) is kept.
+% setup.m sets them from setup_cfg.test; run_and_save stores them in every run.
+if ~exist('ff_on', 'var'),      ff_on      = 1; end   % feedforward: 1 on, 0 off
+if ~exist('fc_on', 'var'),      fc_on      = 0; end   % Coulomb compensation in the feedforward: 1 on, 0 off
+if ~exist('d_amp_3165', 'var'), d_amp_3165 = 0; end   % input disturbance on motor 3165 [V] (0 = none)
+if ~exist('d_amp_3166', 'var'), d_amp_3166 = 0; end   % input disturbance on motor 3166 [V]
+if ~exist('d_time', 'var'),     d_time     = 5; end   % time of the disturbance step [s]

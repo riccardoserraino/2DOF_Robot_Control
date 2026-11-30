@@ -48,13 +48,14 @@ Workspace block `traj_ref` in front of the inverse kinematics.
 
 - **`setup.m`** (settings at the top: trajectory, default `prova_finale` = square, rhombus, circle,
   5 laps each with periods 8 6 4 3 2 s, 79.5 s). Runs the three design scripts, each in its own
-  workspace, and puts each design in the **model workspace** of its model (all the controllers use
-  the identified `k`/`tau_load`, the `Model_*` simulate the `*_plant` motor). It writes `traj_ref`
+  workspace, and puts every design in the **base workspace** (all the controllers use the
+  identified `k`/`tau_load`, the `Model_*` simulate the `*_plant` motor): to change a design during
+  the session, run only its script (e.g. `pid_tune`). It writes `traj_ref`
   and checks the models without changing any block (`scripts/setup_tools/prepare_cnc_model.m`):
   a From Workspace block `traj_ref` in front of the inverse kinematics (to add by hand in every
   `CNC_*.slx`), switches on the trajectory, reference rate limiters faster than the joints
   (`prova_finale` reaches 147 deg/s). Lines with `!!` are to fix by hand. It sets in memory only
-  Stop time and External mode buffer. Run it again after changing a design.
+  Stop time and External mode buffer: keep the models open during the session.
 - **`start.m`**: for each model a dialog (robot at home?), Build, Connect, Start, wait for the end,
   save, dialog with the tracking error (keep / repeat / abort). It runs on a timer, so the command
   window stays free: `cnc_sequence('status')`, `cnc_sequence('abort')`. Runs saved in
