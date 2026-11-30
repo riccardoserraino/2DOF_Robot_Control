@@ -85,7 +85,8 @@ for k = 1:nr
             'sat_pc', x.sat_pc, 'u_hf_rms_V', x.u_hf_rms_V); %#ok<AGROW>
     end
 end
-print_summary(Ssum, groups, runs, op);
+txt = evalc('print_summary(Ssum, groups, runs, op)');   % printed and saved with the tables
+fprintf('%s', txt);
 
 %% ===== Figures =====
 cc = controller_colors(nr);
@@ -101,10 +102,18 @@ R = struct('runs', {rmfield(runs, {'e_trk', 'e_con'})}, 'laps', {L}, 'summary', 
 
 %% ===== Save =====
 if op.save && ~isempty(folder)
-    out = fullfile(folder, 'analysis');
+    if iscell(src)      % list of runs: data/<sim|lab>/analysis/<date>_<labels>, as validate_controllers
+        out = analysis_folder(files);
+    else                % folder of start.m: <folder>/analysis
+        out = fullfile(folder, 'analysis');
+    end
     if ~isfolder(out), mkdir(out); end
+    fid = fopen(fullfile(out, 'compare.txt'), 'w');
+    fprintf(fid, '%s\n', files{:});
+    fprintf(fid, '%s', txt);
+    fclose(fid);
     for k = 1:numel(hf)
-        nm = regexprep(get(hf{k}, 'Name'), '[^A-Za-z0-9]+', '_');
+        nm = ['compare_' regexprep(get(hf{k}, 'Name'), '[^A-Za-z0-9]+', '_')];
         try
             print(hf{k}, fullfile(out, [nm '.png']), '-dpng', '-r130');
             if exist('savefig', 'file'), savefig(hf{k}, fullfile(out, [nm '.fig'])); end
@@ -123,6 +132,21 @@ end
 %% ======================================================================================
 %% Reading
 %% ======================================================================================
+function out = analysis_folder(files)
+% data/sim/analysis/<yyyy-mm-dd>_<label1>_vs_<label2>: label = run_label of the run, else file name
+labels = cell(1, numel(files));
+for k = 1:numel(files)
+    [~, labels{k}] = fileparts(files{k});
+    v = whos('-file', files{k});
+    if any(strcmp({v.name}, 'run_label'))
+        S = load(files{k}, 'run_label');
+        if ~isempty(S.run_label), labels{k} = S.run_label; end
+    end
+end
+name = [datestr(now, 'yyyy-mm-dd') '_' strjoin(matlab.lang.makeValidName(labels), '_vs_')]; %#ok<TNOW1,DATST>
+out  = fullfile(fileparts(files{1}), 'analysis', name(1:min(end, 100)));
+end
+
 function [files, folder] = find_runs(src)
 files = {};  folder = '';
 if iscell(src)

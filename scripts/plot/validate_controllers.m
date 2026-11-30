@@ -59,6 +59,8 @@ opt.t_skip = 1.5;               % [s] t_hold (1.5) + one full lap (4): see secti
                                 %     excluded from the tracking/contour errors
 
 %% ===== Load and analyze =====
+figs0 = findobj('Type', 'figure');        % figures already open (not saved)
+log_file = [tempname '.txt'];  diary(log_file);   % command window text, saved at the end
 data_dir = fullfile(fileparts(mfilename('fullpath')), '..', '..', 'data');
 motors   = {'3165', '3166'};
 names    = runs(:,3)';
@@ -71,8 +73,10 @@ for j = 1:nR
     end
 end
 
+files = cell(1, nR);
 for j = 1:nR
     f = find_run(runs{j,1}, data_dir);
+    files{j} = f;
     fprintf('Run %d: %s\n', j, f);
     S = load(f);
     if isfield(S, 'ff_on')                % test switches of the run (newer runs only)
@@ -182,7 +186,14 @@ for i = 1:2, plot_robustness(mdl(i,:), names, col, ['motor ' motors{i}]); end
 plot_joints(dat, names, col, motors, opt);
 plot_tests(dat, names, col, motors);
 plot_tip(tip, names, col);
-clear runs                                % next call: define runs again (or use the list above)
+
+%% ===== Save: text, figures in data/<sim|lab>/analysis/<date>_<labels> =====
+diary off
+out = analysis_folder(files{1}, runs(:,3)');
+movefile(log_file, fullfile(out, 'validate.txt'));
+save_figures(setdiff(findobj('Type', 'figure'), figs0), out);
+fprintf('Tables and figures saved in %s\n', out);
+clear runs figs0 log_file           % next call: define runs again (or use the list above)
 
 
 %% =====================================================================
@@ -401,15 +412,19 @@ v  = sqrt(sum(abs(U(f > f_hf)).^2))/N;
 end
 
 function d = dist_to_path(P, Q)
-% Minimum distance of each point P(:,n) from the polyline through Q.
+% Minimum distance of each point P(:,n) from the polyline through Q, searched within +-W
+% samples of the same instant (1 s at 2 ms, as compare_controllers): fast on long runs.
+W  = 500;
 A  = Q(:,1:end-1);
 AB = Q(:,2:end) - A;
 L2 = max(sum(AB.^2, 1), eps);
+m  = size(A, 2);
 d  = zeros(1, size(P,2));
 for n = 1:size(P,2)
-    AP = P(:,n) - A;
-    s  = min(max(sum(AP.*AB, 1)./L2, 0), 1);
-    d(n) = min(vecnorm(P(:,n) - (A + AB.*s)));
+    k  = max(1, n - W):min(m, n + W);
+    AP = P(:,n) - A(:,k);
+    s  = min(max(sum(AP.*AB(:,k), 1)./L2(k), 0), 1);
+    d(n) = min(vecnorm(P(:,n) - (A(:,k) + AB(:,k).*s)));
 end
 end
 
@@ -535,6 +550,21 @@ if isempty(ok), error('Run file "%s" not found in data/, data/sim, data/lab', na
 f = ok{1};
 if numel(unique(ok)) > 1
     warning('"%s" exists in more than one folder: using %s', name, f);
+end
+end
+
+function out = analysis_folder(first_file, labels)
+% data/sim/analysis/<yyyy-mm-dd>_<label1>_vs_<label2> (data/lab/... for bench runs)
+name = [datestr(now, 'yyyy-mm-dd') '_' strjoin(matlab.lang.makeValidName(labels), '_vs_')]; %#ok<TNOW1,DATST>
+out  = fullfile(fileparts(first_file), 'analysis', name(1:min(end, 100)));
+if ~isfolder(out), mkdir(out); end
+end
+
+function save_figures(h, out)
+for k = 1:numel(h)
+    nm = ['validate_' regexprep(get(h(k), 'Name'), '[^A-Za-z0-9]+', '_')];
+    print(h(k), fullfile(out, [nm '.png']), '-dpng', '-r130');
+    savefig(h(k), fullfile(out, [nm '.fig']));
 end
 end
 
