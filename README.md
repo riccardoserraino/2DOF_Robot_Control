@@ -47,7 +47,7 @@ useful to test the whole chain before the robot. Every model (CNC and Model) nee
 Workspace block `traj_ref` in front of the inverse kinematics.
 
 - **`setup.m`** (settings at the top: trajectory, default `prova_finale` = square, rhombus, circle,
-  5 laps each with periods 8 6 4 3 2 s, 79.5 s). Runs the three design scripts, each in its own
+  figure eight, 5 laps each with periods 8 6 4 3 2 s, 103.5 s). Runs the three design scripts, each in its own
   workspace, and puts every design in the **base workspace** (all the controllers use the
   identified `k`/`tau_load`, the `Model_*` simulate the `*_plant` motor): to change a design during
   the session, run only its script (e.g. `pid_tune`). It writes `traj_ref`

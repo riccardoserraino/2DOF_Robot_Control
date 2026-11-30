@@ -26,7 +26,7 @@ function R = compare_controllers(src, varargin)
 %     voltage          max |u|, time in saturation, RMS above f_hf (chatter)
 %
 %   FIGURES
-%     one per figure of the trajectory (quadrato, rombo, cerchio for prova_finale):
+%     one per figure of the trajectory (quadrato, rombo, cerchio, otto for prova_finale):
 %       columns = controllers; rows = XY path (laps coloured by speed), tracking error,
 %       contour error, voltages. Same axes limits in every column.
 %     "Performance": indices per lap against the speed, one line per controller.

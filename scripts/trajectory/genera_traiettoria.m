@@ -9,7 +9,7 @@ function traj = genera_traiettoria(nome, varargin)
 %   e la tabella delle fasi (giri, figure, spostamenti) usata da analizza_prova.
 %
 %   NOMI DISPONIBILI (genera_traiettoria('elenco') li stampa):
-%     'prova_finale'        quadrato, rombo, cerchio: 5 giri ciascuno, periodi 8 6 4 3 2 s (79.5 s)
+%     'prova_finale'        quadrato, rombo, cerchio, otto: 5 giri ciascuno, periodi 8 6 4 3 2 s (103.5 s)
 %     'saturazione_figure'  come prova_finale ma con giri veloci che superano i 6 V (25.25 s)
 %     'saturazione_assi'    spostamenti punto-punto sempre piu' veloci su Y, X e diagonale (43.6 s)
 %     'raccolta_dati'       traiettoria ricca per stimare il Kalman (121.7 s)
@@ -57,8 +57,8 @@ switch lower(nome)
 
     % ------------------------------------------------------------------
     case 'prova_finale'
-        descr = 'Prova finale: quadrato, rombo e cerchio, 5 giri ciascuno, periodi 8 6 4 3 2 s';
-        [S, info] = figure_in_sequenza(S, c, [8 6 4 3 2], [8 6 4 3 2], [8 6 4 3 2], 0);
+        descr = 'Prova finale: quadrato, rombo, cerchio e otto, 5 giri ciascuno, periodi 8 6 4 3 2 s';
+        [S, info] = figure_in_sequenza(S, c, [8 6 4 3 2], [8 6 4 3 2], [8 6 4 3 2], 0, [8 6 4 3 2]);
         descr = [descr info];
 
     case 'saturazione_figure'
@@ -184,10 +184,13 @@ end
 % =========================================================================
 %  Sequenze
 % =========================================================================
-function [S, info] = figure_in_sequenza(S, c, per_q, per_r, per_c, pausa)
-% Quadrato, rombo, cerchio (un giro per segmento, fermo a ogni vertice / a fine giro).
+function [S, info] = figure_in_sequenza(S, c, per_q, per_r, per_c, pausa, per_o)
+% Quadrato, rombo, cerchio, otto (un giro per segmento, fermo a ogni vertice / a fine giro).
 % pausa > 0: fermo di 'pausa' secondi dopo ogni giro (prove in saturazione).
+% per_o: periodi dei giri dell'otto (vuoto o assente = niente otto).
+if nargin < 7, per_o = []; end
 h = 0.042;  a = 0.055;  r = 0.050;
+A8 = 0.050;  B8 = 0.070;            % otto: +-50 mm in x, lobi +-35 mm in y (giunti < 24 gradi)
 Q0 = [c(1)-h, c(2)-h];  R0 = [c(1)-a, c(2)];  C0 = [c(1)-r, c(2)];
 S = seg(S, 'fermo', 1.0, c);
 S = seg(S, 'sposta', 1.5, [c, Q0]);
@@ -210,7 +213,13 @@ end
 if pausa == 0, S = seg(S, 'fermo', 1.0, C0); end
 S = seg(S, 'sposta', 1.5, [C0, c]);
 S = seg(S, 'fermo', 1.0, c);
-info = sprintf(' (quadrato %s s, rombo %s s, cerchio %s s)', mat2str(per_q), mat2str(per_r), mat2str(per_c));
+for g = 1:numel(per_o)                                    % l'otto parte e arriva al centro
+    S = seg(S, 'otto_giro', per_o(g), [c, A8, B8, 1], 'otto', g, per_o(g));
+    if pausa > 0, S = seg(S, 'fermo', pausa, c); end
+end
+if ~isempty(per_o) && pausa == 0, S = seg(S, 'fermo', 1.0, c); end
+info = sprintf(' (quadrato %s s, rombo %s s, cerchio %s s, otto %s s)', mat2str(per_q), ...
+               mat2str(per_r), mat2str(per_c), mat2str(per_o));
 end
 
 function S = tabella_raccolta_dati(S, c)
@@ -300,6 +309,15 @@ switch s.tipo
         [q, dq, ddq] = quintica(tt/D, D);
         th = th0 + verso*2*pi*q;  dth = verso*2*pi*dq;  ddth = verso*2*pi*ddq;
         [x, y, vx, vy, ax, ay] = punto_cerchio(cx, cy, r, th, dth, ddth);
+
+    case 'otto_giro'                  % un giro di otto (lemniscata di Gerono), quintico sul parametro
+        cx = p(1);  cy = p(2);  A = p(3);  B = p(4);  verso = p(5);   % p = [cx cy A B verso]
+        [q, dq, ddq] = quintica(tt/D, D);
+        th = verso*2*pi*q;  dth = verso*2*pi*dq;  ddth = verso*2*pi*ddq;
+        x  = cx + A*sin(th);                   y  = cy + B/2*sin(2*th);
+        vx = A*cos(th)*dth;                    vy = B*cos(2*th)*dth;
+        ax = -A*sin(th)*dth^2 + A*cos(th)*ddth;
+        ay = -2*B*sin(2*th)*dth^2 + B*cos(2*th)*ddth;
 
     case 'cerchio'                    % giri a velocita' costante con rampe: p = [cx cy r th0 giri Tr verso]
         cx = p(1);  cy = p(2);  r = p(3);  th0 = p(4);  giri = p(5);  Tr = p(6);  verso = p(7);

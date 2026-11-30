@@ -5,7 +5,7 @@
 %
 % For every model (order of setup_cfg.models: CNC_pid_ff, CNC_pp_obs, CNC_LQG):
 %   1) dialog: put the robot in the home position, Start / Skip / Abort
-%   2) Build (QUARC), Connect, Start; the run lasts as the trajectory of setup (prova_finale 79.5 s)
+%   2) Build (QUARC), Connect, Start; the run lasts as the trajectory of setup (prova_finale 103.5 s)
 %   3) at the end of the run the data are saved (run_and_save) and moved to
 %        data/lab/comparisons/<yyyy-mm-dd_HH-MM>_<trajectory>/<n>_<model>_<date>_<time>.mat
 %   4) dialog with the tracking error of the run: Keep / Repeat / Abort
