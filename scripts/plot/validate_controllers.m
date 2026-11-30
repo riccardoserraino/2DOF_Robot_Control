@@ -33,7 +33,10 @@
 % The feedforward is outside the loop: it does not change any robustness result.
 % clear; clc; close all
 
-%% ===== Runs to compare (edit here) =====
+%% ===== Runs to compare =====
+% Define runs in the command window before calling the script, or edit the list below
+% (used only if runs is not defined). runs is cleared at the end.
+if ~exist('runs', 'var')
 runs = {
 %  file: name only (searched in data/sim and data/lab), 'sim/...', 'lab/...' or full path
 %  file                                       type    label
@@ -42,6 +45,7 @@ runs = {
   % 'CNC_pp_obs_square_44_1.mat',    'PP',  'PP+FF obs[4;4] real'
   % 'CNC_LQG_20261123_160000.mat',   'LQG', 'LQG real'      % example LQG bench run
 };
+end
 
 %% ===== Options =====
 opt.N_pid     = 100;            % derivative filter of the Simulink PID block (default)
@@ -49,7 +53,7 @@ opt.enc_res   = 360/4096;       % [deg] one encoder count
 opt.k_var     = 0.2;            % robustness check: k*(1 +- k_var)
 opt.tau_var   = [0.021 0.045];  % robustness check: tau range [s]
 opt.Vmax      = 6;              % [V] used if the file has no Vmax
-opt.f_hf   = 20;             % [Hz] 'voltage above f_hf' = vibrations (HF part of u)
+opt.f_hf   = 10;             % [Hz] 'voltage above f_hf' = noise on u (same as compare_controllers)
 opt.t_skip = 1.5;               % [s] t_hold (1.5) + one full lap (4): see section 5              
                                 % or 1 if [s] initial transient (home -> start of the path)
                                 %     excluded from the tracking/contour errors
@@ -178,6 +182,7 @@ for i = 1:2, plot_robustness(mdl(i,:), names, col, ['motor ' motors{i}]); end
 plot_joints(dat, names, col, motors, opt);
 plot_tests(dat, names, col, motors);
 plot_tip(tip, names, col);
+clear runs                                % next call: define runs again (or use the list above)
 
 
 %% =====================================================================
