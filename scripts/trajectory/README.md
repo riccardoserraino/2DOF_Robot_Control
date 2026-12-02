@@ -18,8 +18,7 @@ Every path starts with a smooth approach from home to its first point, waits the
 laps, then stops. Size, lap time, laps and speeds are set at the top of each file.
 `*_single` runs at one `speed`: use them to tune the size and to find the speeds.
 `square_speeds` runs `laps_per_level` laps at each value of `speeds`, with a short stop between
-levels. `eight_single.m` is a figure eight (78 x 56 mm), turned by 27 deg so that both motors get the
-same peak voltage. `traj_sequence.m` is the **benchmark**: in one run it does, for each shape in `order`,
+levels. `eight_single.m` is a horizontal figure eight (84 x 60 mm, lobes left and right of the centre). `traj_sequence.m` is the **benchmark**: in one run it does, for each shape in `order`,
 2 laps of 4 s, 2 laps at about 3 V and 2 laps at about 6 V (saturation), moving smoothly from
 one shape to the next. Its Settings hold the order, the speeds of each shape, the sizes (keep
 them equal to the single files) and all the times.

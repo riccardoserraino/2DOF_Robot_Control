@@ -1,392 +1,343 @@
-%% PP_TUNE_ANALYZE - read a pp_tune report, check the requirements, rank the designs
+%% PP_TUNE_ANALYZE - plot the designs of a report against the parameter you changed and rank them
 %
 % WHAT IT DOES
-%   1. Reads a report written by pp_tune.m (data/sim/pp_tune_<date>_<time>.txt;
-%      older observer_study_*.txt reports are read too).
-%   2. Accepts a design only if every requirement is met, up to the tolerance of section 1
-%      (one per requirement, as a fraction of the limit: 0 = met exactly, < 0 = stricter).
-%   3. Loads the run file of each design and computes, after t_skip:
-%        joint error  RMS of reference - angle, motor 3165 and 3166            [deg]
-%        tip tracking distance between actual and desired tip, same instant  [mm]
-%        contour      distance of the actual tip from the desired path (polyline) [mm]
-%      (same definitions and t_skip as scripts/plot/validate_controllers.m)
-%        HF voltage   RMS of the voltage above 20 Hz (vibrations)            [V]
-%   4. Prints the accepted designs (best first, with PM, Ms, wc of the worst motor), the
-%      rejected ones, and checks the best design against the targets tgt of section 1.
-%   5. FINAL REPORT (also saved as data/sim/analysis_<report name>.txt):
-%        a) best design for each observer option (rows of obs_list in pp_tune.m)
-%        b) best design for each requirement and each performance metric
-%        c) OVERALL BEST with coherent margins: accepted, PM / Ms / wc targets met and
-%           the two motors with the same crossover (axis matching, see tgt.wc_match)
-%        d) BEST FOR CONTOUR, SMOOTH MOTION: accepted designs with moderate crossover, slow
-%           enough poles and low chatter (tgt_c), ranked by contour max, contour RMS and
-%           HF voltage: the design with the least small oscillations along the path
+%   1. Reads a report: pp_tune.m (data/sim/pp_tune_<date>_<time>.txt, simulated designs) or
+%      plot_runs.m (data/<sim|lab>/runs_stats_<date>_<time>.txt, any saved runs: robot or
+%      simulation, PP or PID). For every design: parameters, requirement values (both motors),
+%      errors (whole run, per speed level).
+%   2. Keeps the designs you choose (pick, section 1).
+%   3. Prints one table and draws three figures, with the parameter that changes between the
+%      chosen designs on the x axis (observer factor, wn, zeta or ifac):
+%        Errors    contour and tracking error, RMS and max, whole run and per speed level
+%        Margins   PM, Ms, wc, predicted chatter, observer pole, measured HF voltage
+%        Along the run (plot_runs.m, only if the .mat run files still exist):
+%                  tracking + contour error in one figure, the two voltages in another,
+%                  each shape (circle, square, rhombus, eight) highlighted
+%   4. Ranks the designs (section 6):
+%        FREQUENCY DOMAIN  among the designs that meet all the requirements, the most robust
+%                          for its bandwidth: Jf = mean(PM_lim/PM, Ms/Ms_lim, wc_lim/wc, chat/chat_lim)
+%                          (each term = 1 at the limit, smaller = better)
+%        TIME DOMAIN       Jt = mean(conRMS/best conRMS, tipRMS/best tipRMS) (1 = best of both)
+%                          plus the best contour max, best slow laps, best fast laps
+%        COMPROMISE        smallest Jf/min(Jf) + Jt/min(Jt) among the designs that meet all
+%        A design with a measured HF voltage > 1.5x the lowest one (and > 0.1 V) is flagged.
+%   5. Saves the table, the ranking and the figures in <report folder>/analysis_<report name>/.
 %
-% HOW THE RANKING WORKS
-%   score = mean of (metric / best value among the accepted designs) over joint error,
-%   tip tracking RMS, contour RMS and contour max. 1.00 = best on everything.
-%   "use" = how much of the Ms and chatter limits the design uses (100 % = at the limit):
-%   the best designs are the ones that push close to the limits with the lowest score.
+% HOW TO READ THE ERRORS
+%   tracking  |p - p_des| at the same instant: includes the lag ALONG the path
+%   contour   distance of the tip from the desired PATH: only the shape error (what the pen draws)
+%   level 1   slow laps: the voltage is mostly friction, the error is made at the reversals
+%             -> friction feedforward and SLOW poles (integral lambda, slow pole of the pair)
+%   last      fast laps: the error is a lag -> BANDWIDTH (wn, fast pole), limited by the delay
+%
+% Reports written before the error lines existed: the errors are computed again from the .mat
+% run files (utils/pp_metrics.m, utils/pp_laps.m), if they are still in data/sim.
 
-clear; clc
-this     = fileparts(mfilename('fullpath'));                       % .../pp_design
-addpath(fullfile(this, 'utils'));                                  % pp_metrics.m is there
-data_sim = fullfile(this, '..', '..', '..', 'data', 'sim');        % .../data/sim
+% keep the lab-session variables (run list T, ...) and an_over (settings given from a txt)
+clearvars -except T fl fs root fc_on d_amp_3165 d_amp_3166 run_label traj traj_ref an_over
+clc; close all
+this     = fileparts(mfilename('fullpath'));                       % .../pole_placement
+addpath(fullfile(this, 'utils'), fullfile(this, '..', '..', 'trajectory'), ...
+        fullfile(this, '..', '..', 'plot'));                  % plot_runs.m
+data_dir = fullfile(this, '..', '..', '..', 'data');               % .../data (sim, lab)
 
-%% 1. Settings
-study_file = '';          % report name in data/sim; '' = the newest pp_tune_*.txt
-% Tolerances: how much a design may MISS each requirement, as a fraction of its limit
-% (0 = met exactly, 0.05 = 5 %). For "<=" limits the value may go above the limit, for ">="
-% limits below it. Example: PM >= 45 with tol.PM = 0.05 accepts PM down to 42.75 deg.
-% NEGATIVE values make the check STRICTER (the design must beat the limit by that margin):
-% tol.PM = -0.1 requires PM >= 49.5 deg, tol.Ms = -0.05 requires Ms <= 0.95*limit.
-tol.peak    = -0.2;        % peak voltage   [V]     (<= limit)
-tol.PM      = -0.05;       % phase margin   [deg]   (>= limit)
-tol.Ms      = 0;           % Ms             [-]     (<= limit)
-tol.chatter = 0;           % chatter        [V]     (<= limit)
-tol.slow    = 0;           % slowest pole   [rad/s] (>= limit)
-tol.wc      = 0.05;        % crossover wc   [rad/s] (<= limit)
-tol.GM      = 0;           % gain margin    [dB]    (>= limit)
-% keep tol and tgt equal to req.tol and req.* of utils/pp_setup.m
+%% 1. Settings (the only lines to change)
+study_file = 'pp_tune_ff2.txt';
+pick       = [];            % lead 4.5/6/7.5 ms x scale 0.5/0.75
+x_param    = 'design';
+time_plot  = false;    % true: errors and voltages along the run, from the .mat files (if present)
+time_zoom  = [];       % with time_plot: extra figure "Voltages zoom" (every sample, both motors)
+                       % in a short window, where ringing is visible: [t0 t1] in s, or 'auto' =
+                       % first 1.5 s of the fastest laps of the first shape; [] = no zoom.
+                       % Use few designs (2-4): the curves overlap.
+t_skip     = 0;    % [s]  used only to recompute errors of old reports / the time plot
+f_hf       = 20;     % [Hz] same
 
-% margin targets of the final choice (worst motor), used by the check of the best design
-% and by the OVERALL BEST of the final report (can be stricter than the limits of pp_tune)
-tgt.PM_min   = 45;        % [deg]   phase margin
-tgt.GM_min   = 6;         % [dB]    gain margin (reports without GM are not filtered on it)
-tgt.Ms_max   = 1.6;       % [-]     peak of |S|: GM >= Ms/(Ms-1), PM >= 2 asin(1/(2 Ms))
-tgt.wc       = [20, 40];  % [rad/s] crossover window: at least the PID bandwidth (20 rad/s),
-                          %         at most the 40 rad/s limit of pole_place.m
-tgt.wc_match = 0.15;      % [-]     max wc mismatch between the two motors, (max-min)/mean:
-                          %         same bandwidth on both axes = no shape distortion
-% targets of d) BEST FOR CONTOUR: small oscillations along the path come from encoder noise
-% amplified by the controller (chatter), from fast poles (fastest controller pole and observer
-% set the high-frequency gain) and from a crossover close to the delay limit (little phase left)
-tgt_c.wc      = [25, 38]; % [rad/s] stiff enough, but away from the 42 rad/s limit
-tgt_c.chatter = 0.15;     % [V]     encoder noise on u, worst motor (60 % of the 0.25 V limit)
-tgt_c.p_obs   = 200;      % [rad/s] fastest observer pole (pp_tune cap: 250)
-tgt_c.hf_rel  = 1.5;      % [-]     HF voltage at most 1.5 x the lowest of the accepted designs
-obs_cap       = 250;      % [rad/s] observer cap of pp_tune (cfg.obs_max, motor 3165)
-t_skip = 1.5;             % [s]     analysis starts here: t_hold of the path, as opt.t_skip in
-                          %         validate_controllers.m (0 = from the start of the run)
-f_hf   = 20;              % [Hz]    HF voltage = content above this frequency
+% settings given from the command window (pp_robot_session.txt): they replace the lines
+% above, e.g.  an_over = struct('study_file', '', 'x_param', 'pobs', 'time_plot', true);
+if exist('an_over', 'var') && isstruct(an_over)
+    f = fieldnames(an_over);
+    for i = 1:numel(f), eval([f{i} ' = an_over.(f{i});']); end
+    clear an_over f i                     % used once
+end
 
 %% 2. Read the report
-if isempty(study_file)
-    d = [dir(fullfile(data_sim, 'pp_tune_*.txt')); dir(fullfile(data_sim, 'observer_study_*.txt'))];
-    [~, newest] = max([d.datenum]);
-    study_file = d(newest).name;
-end
-txt = fileread(fullfile(data_sim, study_file));
-% save everything printed from here on (Command Window copy)
-[~, rep_name] = fileparts(study_file);
-out_file = fullfile(data_sim, ['analysis_' rep_name '.txt']);
-if isfile(out_file), delete(out_file); end
-diary(out_file);
-txt_lines = splitlines(txt);   % (not "lines": that would hide the MATLAB function lines)
-fprintf('Report: %s\n', study_file);
-fprintf(['Tolerances (%% of the limit): peak V %g, PM %g, Ms %g, chatter %g, slowest pole %g, ' ...
-         'wc %g, GM %g\n\n'], 100*[tol.peak, tol.PM, tol.Ms, tol.chatter, tol.slow, tol.wc, tol.GM]);
+rep_file = find_report(study_file, data_dir);
+rep_dir  = fileparts(rep_file);
+txt = splitlines(fileread(rep_file));
+tok = regexp(strjoin(txt, newline), 'traj_id = (\d+)', 'tokens', 'once');
+traj_id = str2double(tok{1});
+D = read_report(txt);
+fprintf('Report %s: %d designs, path traj_id = %d\n', rep_file, numel(D), traj_id);
 
-D = struct('label', {}, 'file', {}, 'names', {}, 'sgn', {}, 'lim', {}, 'val', {}, 'wc', {});
-for n = 1:numel(txt_lines)
-    s = txt_lines{n};
-    tok = regexp(s, '^==== \d+\s+(.+?)\s{2,}\(', 'tokens', 'once');      % start of a design
-    if ~isempty(tok)
-        D(end+1).label = strtrim(tok{1}); %#ok<SAGROW>
-        D(end).names = {};  D(end).sgn = {};  D(end).lim = [];  D(end).val = zeros(0, 2);
-        D(end).wc = [NaN, NaN];                                          % old reports: no wc
-        continue
-    end
-    if isempty(D), continue, end
-    % older reports: crossover wc of motor 3165 and 3166 on an "(info)" line
-    tok = regexp(s, '^\s+crossover wc \[rad/s\]\s+\(info\)\s+([\d.eE+-]+)\s+([\d.eE+-]+)', 'tokens', 'once');
-    if ~isempty(tok)
-        D(end).wc = [str2double(tok{1}), str2double(tok{2})];
-        continue
-    end
-    % requirement line: name, <= or >=, limit, value motor 3165, value motor 3166 (* optional)
-    tok = regexp(s, '^\s+(.+?)\s+(<=|>=)\s+([\d.eE+-]+)\s+([\d.eE+-]+)\*?\s+([\d.eE+-]+)\*?', 'tokens', 'once');
-    if ~isempty(tok)
-        D(end).names{end+1} = strtrim(tok{1});
-        D(end).sgn{end+1}   = tok{2};
-        D(end).lim(end+1)   = str2double(tok{3});
-        D(end).val(end+1, :) = [str2double(tok{4}), str2double(tok{5})];
-        continue
-    end
-    tok = regexp(s, 'run file\(s\):\s*(\S+\.mat)', 'tokens', 'once');      % first run file
-    if ~isempty(tok)
-        D(end).file = tok{1};
-    end
-end
-
-%% 3. Check the requirements with the tolerances
-nD = numel(D);
-ok = true(nD, 1);  why = cell(nD, 1);  useMs = nan(nD, 1);  useCh = nan(nD, 1);
-PMw = nan(nD, 1);  Msw = nan(nD, 1);  wcw = nan(nD, 2);    % worst PM, worst Ms, wc range
-GMw = nan(nD, 1);                                          % worst GM (NaN: old report)
-Chw = nan(nD, 1);  Slw = nan(nD, 1);                       % worst chatter, slowest pole
-for i = 1:nD
-    bad = {};
-    wcw(i, :) = [min(D(i).wc), max(D(i).wc)];               % slower and faster motor
-    for k = 1:numel(D(i).names)
-        v = D(i).val(k, :);  L = D(i).lim(k);
-        if strcmp(D(i).sgn{k}, '<='), excess = max(v)/L - 1;     % worst motor
-        else,                         excess = 1 - min(v)/L;
-        end
-        t = req_tol(D(i).names{k}, tol);                         % tolerance of this requirement
-        if startsWith(D(i).names{k}, 'Ms'),      useMs(i) = max(v)/L; Msw(i) = max(v); end
-        if startsWith(D(i).names{k}, 'chatter'), useCh(i) = max(v)/L; Chw(i) = max(v); end
-        if startsWith(D(i).names{k}, 'slowest'), Slw(i) = min(v); end
-        if startsWith(D(i).names{k}, 'phase'),   PMw(i) = min(v); end
-        if startsWith(D(i).names{k}, 'gain'),    GMw(i) = min(v); end
-        if startsWith(D(i).names{k}, 'crossover'), wcw(i, :) = [min(v), max(v)]; end   % new reports
-        if excess > t + 1e-9
-            bad{end+1} = sprintf('%s %+.1f%%', strtok(D(i).names{k}, ' '), 100*excess); %#ok<AGROW>
-        end
-    end
-    ok(i) = isempty(bad);
-    why{i} = strjoin(bad, ', ');
-end
-
-%% 4. Metrics of every run
-M = nan(nD, 7);   % joint 3165, joint 3166, tip RMS, tip max, contour RMS, contour max, HF voltage
-for i = 1:nD
-    f = fullfile(data_sim, D(i).file);
-    if isempty(D(i).file) || ~isfile(f)
-        warning('Run file of "%s" not found: skipped.', D(i).label);
-        continue
-    end
-    M(i, :) = pp_metrics(f, t_skip, f_hf);          % same metrics as pp_optimize.m
-    fprintf('read %2d/%d  %s\n', i, nD, D(i).label);
-end
-
-%% 5. Ranking of the accepted designs and printout
-acc = find(ok & ~isnan(M(:, 1)));
-cols = [mean(M(:, 1:2), 2), M(:, 3), M(:, 5), M(:, 6)];      % metrics used in the score
-score = nan(nD, 1);
-if ~isempty(acc)                                             % no accepted design: no ranking
-    best = min(cols(acc, :), [], 1);                         % 1 x 4, best of each metric
-    score = mean(cols./best, 2);
-    [~, idx] = sort(score(acc));
-    acc = acc(idx);
+%% 3. Choose the designs
+if isempty(pick)
+    sel = 1:numel(D);
+elseif isnumeric(pick)
+    sel = find(ismember([D.num], pick));
 else
-    fprintf('\nNo design meets every requirement with these tolerances (section 1).\n');
-    fprintf('See the REJECTED list: the %% is how much each requirement is exceeded.\n');
-    fprintf('Options: lower wn or ifac (Ms, chatter), slower observer (chatter), or raise tol.\n');
+    sel = find(ismember({D.label}, pick));
 end
+assert(~isempty(sel), 'None of the designs in "pick" is in the report.');
+D = D(sel);
 
-fprintf('\n=========== ACCEPTED (requirements met within the tolerances), best first ===========\n');
-% one format for header and rows: columns separated by 2 spaces, groups by '  |  '
-hA = '%-26s  %6s  |  %7s  %7s  |  %6s  %6s  %6s  %13s  |  %15s  %15s  %15s  %7s\n';
-fprintf(hA, 'design', 'score', 'Ms use', 'ch. use', 'PM', 'GM', 'Ms', 'wc [rad/s]', ...
-        'joint [deg]', 'tip [mm]', 'contour [mm]', 'HF [V]');
-fprintf(hA, '', '', '[%]', '[%]', '[deg]', '[dB]', '[-]', 'min / max', ...
-        '3165 / 3166', 'RMS / max', 'RMS / max', '');
-for i = acc'
-    fprintf(['%-26s  %6.2f  |  %6.0f%%  %6.0f%%  |  %6.1f  %6.1f  %6.2f  %6.1f/%6.1f  |  ' ...
-             '%7.3f/%7.3f  %7.3f/%7.3f  %7.3f/%7.3f  %7.3f\n'], ...
-        D(i).label, score(i), 100*useMs(i), 100*useCh(i), PMw(i), GMw(i), Msw(i), wcw(i, :), M(i, 1:7));
-end
-
-rej = find(~ok);
-if ~isempty(rej)
-    fprintf('\n=========== REJECTED (excess over the limit; PM, Ms, wc of the worst motor) ===========\n');
-    for i = rej'
-        fprintf('%-26s  PM %5.1f   GM %5.1f   Ms %4.2f   wc %5.1f-%5.1f   |  %s\n', D(i).label, PMw(i), ...
-                GMw(i), Msw(i), wcw(i, :), why{i});
+% run files: full path (runs_stats) or name in data/sim, data/lab ('' if not found)
+for k = 1:numel(D), D(k).file = run_path(D(k).file, rep_dir, data_dir); end
+% errors missing in the report (old reports): compute them from the run files
+for k = 1:numel(D)
+    if isnan(D(k).all(1)) && ~isempty(D(k).file)
+        [m, sig] = pp_metrics(D(k).file, t_skip, f_hf);
+        E = pp_laps(sig, traj_id);
+        D(k).all = [m(5), m(6), m(3), m(4)];   D(k).hf = m(7);
+        D(k).lev = [[E.con_rms]; [E.con_max]; [E.tip_rms]; [E.tip_max]].';
     end
 end
 
-if ~isempty(acc)
-    i = acc(1);
-    fprintf(['\nBest: %s  (score %.2f; uses %.0f %% of the Ms limit and %.0f %% of the ' ...
-             'chatter limit)\n'], D(i).label, score(i), 100*useMs(i), 100*useCh(i));
-    fprintf('Score: 1.00 = best of the accepted designs on joint error, tip RMS, contour RMS and max.\n');
-
-    % frequency-domain check of the best design (worst motor)
-    fprintf('\nCheck of the best design (worst motor):\n');
-    fprintf('  PM = %5.1f deg     target >= %g        %s\n', PMw(i), tgt.PM_min, okstr(PMw(i) >= tgt.PM_min));
-    fprintf('  GM = %5.1f dB      target >= %g         %s\n', GMw(i), tgt.GM_min, okstr(gm_ok(GMw(i), tgt)));
-    fprintf('  Ms = %5.2f         target <= %g       %s\n', Msw(i), tgt.Ms_max, okstr(Msw(i) <= tgt.Ms_max));
-    fprintf('  wc = %4.1f-%4.1f rad/s  window [%g, %g]  %s\n', wcw(i, :), tgt.wc, ...
-            okstr(wcw(i, 1) >= tgt.wc(1) && wcw(i, 2) <= tgt.wc(2)));
-    if any(isnan(wcw(i, :)))
-        fprintf('  (no wc in this report: rerun pp_tune.m)\n');
-    end
-
-    % best accepted design that also meets the three targets (if different)
-    good = acc(PMw(acc) >= tgt.PM_min & Msw(acc) <= tgt.Ms_max & gm_ok(GMw(acc), tgt) & ...
-               wcw(acc, 1) >= tgt.wc(1) & wcw(acc, 2) <= tgt.wc(2));
-    if isempty(good)
-        fprintf('No accepted design meets PM, Ms and the wc window together: lower wn or ifac.\n');
-    elseif good(1) ~= i
-        g = good(1);
-        fprintf(['Best design inside the PM / Ms / wc targets: %s  (score %.2f, PM %.1f deg, ' ...
-                 'Ms %.2f, wc %.1f-%.1f rad/s)\n'], D(g).label, score(g), PMw(g), Msw(g), wcw(g, :));
-    end
+%% 4. x axis: the parameter that changes between the chosen designs
+P = [[D.obs]; [D.wn]; [D.zeta]; [D.ifac]; [D.pobs]].';
+names = {'obs', 'wn', 'zeta', 'ifac', 'pobs'};
+xlab  = {'observer factor (x fastest controller pole)', 'wn [rad/s]', 'zeta [-]', 'ifac [-]', ...
+         'observer pole [rad/s]'};
+if strcmp(x_param, 'auto')
+    vr = max(P, [], 1) - min(P, [], 1) > 1e-6*max(abs(P), [], 1);   % columns that change
+    % when wn, zeta or ifac change, the observer columns only follow them (fixed factor ->
+    % pole moves; fixed pole -> factor moves): they are not the parameter you changed
+    if any(vr(2:4)), vr([1 5]) = false; elseif vr(1), vr(5) = false; end
+    % step 3 (pp_tune 'pairs'): every design has its own zeta and wn only follows it
+    if vr(2) && vr(3) && ~vr(4) && numel(unique(P(:, 3))) == size(P, 1), vr(2) = false; end
+    varies = find(vr);
+    if numel(varies) == 1, x_param = names{varies}; else, x_param = 'design'; end
 end
-
-%% 6. Final report: per observer, per requirement, overall best
-fprintf('\n\n#################### FINAL REPORT ####################\n');
-if isempty(acc)
-    fprintf('No accepted design: nothing to select (see the REJECTED list).\n');
+if strcmp(x_param, 'design')
+    x = 1:numel(D);  xl = 'design';
 else
-    % ---- a) best design for each observer option ----
-    obs = cell(nD, 1);                                   % observer tag of each design, e.g. '2.5'
-    for i = 1:nD
-        t = regexp(D(i).label, 'obs(\S+)$', 'tokens', 'once');
-        if isempty(t), obs{i} = '?'; else, obs{i} = t{1}; end
-    end
-    fprintf('\na) BEST FOR EACH OBSERVER OPTION (score among the accepted designs)\n');
-    fprintf('   %-8s  %-26s  %6s  |  %6s  %6s  %13s  |  %s\n', 'observer', 'best design', 'score', ...
-            'PM', 'Ms', 'wc [rad/s]', 'accepted');
-    for o = unique(obs)'
-        in = acc(strcmp(obs(acc), o{1}));                % accepted, this observer, best first
-        n_all = nnz(strcmp(obs, o{1}));
-        if isempty(in)
-            fprintf('   %-8s  %-26s\n', [o{1} 'x'], '(none accepted)');
-            continue
-        end
-        i = in(1);
-        fprintf('   %-8s  %-26s  %6.2f  |  %6.1f  %6.2f  %6.1f/%6.1f  |  %d of %d\n', [o{1} 'x'], ...
-                D(i).label, score(i), PMw(i), Msw(i), wcw(i, :), numel(in), n_all);
-    end
+    c = strcmp(names, x_param);
+    x = P(:, c).';  xl = xlab{c};
+end
+[x, o] = sort(x);  D = D(o);
 
-    % ---- b) best design for each requirement and each metric ----
-    % requirement: the design with the most margin from its limit (worst motor), except wc,
-    % where the best is the FASTEST loop still inside the limit (more bandwidth = less error).
-    fprintf('\nb) BEST FOR EACH REQUIREMENT (worst motor) AND EACH METRIC\n');
-    names = D(acc(1)).names;
-    for k = 1:numel(names)
-        v = nan(numel(acc), 1);
-        for a = 1:numel(acc)
-            kk = find(strcmp(D(acc(a)).names, names{k}), 1);
-            if isempty(kk), continue, end
-            if strcmp(D(acc(a)).sgn{kk}, '<='), v(a) = max(D(acc(a)).val(kk, :));
-            else,                               v(a) = min(D(acc(a)).val(kk, :));
-            end
-        end
-        hi = strcmp(D(acc(1)).sgn{k}, '>=') || startsWith(names{k}, 'crossover');
-        if hi, [vb, a] = max(v); what = 'highest'; else, [vb, a] = min(v); what = 'lowest'; end
-        fprintf('   %-24s %-8s %9.3f   %s\n', names{k}, what, vb, D(acc(a)).label);
-    end
-    met = {'joint error RMS [deg]', 'tip tracking RMS [mm]', 'tip tracking max [mm]', ...
-           'contour RMS [mm]', 'contour max [mm]', 'HF voltage [V]'};
-    Mm  = [mean(M(:, 1:2), 2), M(:, 3:7)];               % joint error = mean of the two motors
-    for k = 1:numel(met)
-        [vb, a] = min(Mm(acc, k));
-        fprintf('   %-24s %-8s %9.3f   %s\n', met{k}, 'lowest', vb, D(acc(a)).label);
-    end
-
-    % ---- c) overall best with coherent margins ----
-    % coherent = accepted (every requirement met) AND PM, Ms inside the stricter targets AND
-    % wc inside the window AND the same wc on both motors (axis matching). Ranked by score.
-    mis  = (wcw(:, 2) - wcw(:, 1))./mean(wcw, 2);        % wc mismatch between the motors
-    coh  = acc(PMw(acc) >= tgt.PM_min & Msw(acc) <= tgt.Ms_max & gm_ok(GMw(acc), tgt) & wcw(acc, 1) >= tgt.wc(1) & ...
-               wcw(acc, 2) <= tgt.wc(2) & mis(acc) <= tgt.wc_match);
-    fprintf(['\nc) OVERALL BEST WITH COHERENT MARGINS  (PM >= %g deg, GM >= %g dB, Ms <= %g, wc in [%g, %g] ' ...
-             'rad/s, motor mismatch <= %g %%)\n'], tgt.PM_min, tgt.GM_min, tgt.Ms_max, tgt.wc, 100*tgt.wc_match);
-    if isempty(coh)
-        fprintf('   none: no accepted design meets all the margin targets. Best accepted is %s.\n', ...
-                D(acc(1)).label);
-        fprintf('   Try lower wn or ifac (more PM, lower Ms) or relax tgt in section 1.\n');
-    else
-        hC = '   %-4s  %-26s  %6s  |  %6s  %6s  %6s  %13s  %7s  |  %9s  %15s\n';
-        fprintf(hC, 'rank', 'design', 'score', 'PM', 'GM', 'Ms', 'wc [rad/s]', 'mism.', ...
-                'tip RMS', 'contour [mm]');
-        fprintf(hC, '', '', '', '[deg]', '[dB]', '[-]', 'min / max', '[%]', '[mm]', 'RMS / max');
-        for r = 1:min(3, numel(coh))                    % podium
-            i = coh(r);
-            fprintf('   %-4d  %-26s  %6.2f  |  %6.1f  %6.1f  %6.2f  %6.1f/%6.1f  %6.1f%%  |  %9.3f  %7.3f/%7.3f\n', ...
-                    r, D(i).label, score(i), PMw(i), GMw(i), Msw(i), wcw(i, :), 100*mis(i), M(i, 3), M(i, 5:6));
-        end
-        i = coh(1);
-        fprintf('\n   >>> OVERALL BEST: %s  -> copy wn, zeta, lambda = ifac*zeta*wn and the observer\n', ...
-                D(i).label);
-        fprintf('       factor into pole_place.m (lambda in rad/s, see the ==== line of the report).\n');
+%% 5. Table
+[~, rep_name] = fileparts(rep_file);
+out_dir = fullfile(rep_dir, ['analysis_' rep_name]);
+if ~isfolder(out_dir), mkdir(out_dir); end
+diary(fullfile(out_dir, 'analysis.txt'));  diary on
+fprintf('\n%-3s %-26s %6s %5s %11s %6s %5s | %7s %7s %7s %7s %6s | %s\n', '#', 'design', 'PM', ...
+        'Ms', 'wc', 'chat', 'p_obs', 'conRMS', 'conMax', 'tipRMS', 'tipMax', 'HF', 'requirements');
+fprintf('%-3s %-26s %6s %5s %11s %6s %5s | %7s %7s %7s %7s %6s |\n', '', '', '[deg]', '[-]', ...
+        '[rad/s]', '[V]', '[r/s]', '[mm]', '[mm]', '[mm]', '[mm]', '[V]');
+for k = 1:numel(D)
+    fprintf('%-3d %-26s %6.1f %5.2f %5.1f-%-5.1f %6.3f %5.0f | %7.3f %7.3f %7.3f %7.3f %6.3f | %s\n', ...
+            D(k).num, D(k).label, D(k).PM, D(k).Ms, D(k).wc, D(k).chat, D(k).pobs, ...
+            D(k).all, D(k).hf, D(k).verdict);
+end
+nl = max(arrayfun(@(d) size(d.lev, 1), D));
+if nl > 0
+    fprintf('\nContour RMS [mm] by speed level (1 = slow laps: friction; %d = fast laps: bandwidth)\n', nl);
+    for k = 1:numel(D)
+        v = nan(1, nl);  v(1:size(D(k).lev, 1)) = D(k).lev(:, 1);
+        fprintf('%-3d %-26s %s\n', D(k).num, D(k).label, sprintf(' %7.3f', v));
     end
 end
-%% 7. d) Best for contour error, smooth motion
-if ~isempty(acc)
-    pf = nan(nD, 1);  po = nan(nD, 1);                   % fastest controller / observer pole
-    for i = 1:nD
-        [pf(i), po(i)] = label_poles(D(i).label, obs_cap);
-    end
-    hf_best = min(M(acc, 7));
-    in_c = acc(wcw(acc, 1) >= tgt_c.wc(1) & wcw(acc, 2) <= tgt_c.wc(2) & ...
-               Chw(acc) <= tgt_c.chatter & po(acc) <= tgt_c.p_obs & ...
-               M(acc, 7) <= tgt_c.hf_rel*hf_best);
-    fprintf(['\nd) BEST FOR CONTOUR, SMOOTH MOTION  (wc in [%g, %g] rad/s, chatter <= %g V, ' ...
-             'observer pole <= %g rad/s, HF voltage <= %g x best)\n'], tgt_c.wc, tgt_c.chatter, ...
-             tgt_c.p_obs, tgt_c.hf_rel);
-    pool = in_c;
-    if isempty(in_c)
-        fprintf('   no accepted design meets all these targets: ranking all the accepted ones.\n');
-        fprintf('   Lower wn or zeta (crossover, fastest pole) or use a slower observer (chatter).\n');
-        pool = acc;
-    end
-    % score: contour max, contour RMS and HF voltage, each divided by its best value in the pool
-    C = [M(pool, 6), M(pool, 5), M(pool, 7)];
-    sc = mean(C./min(C, [], 1), 2);
-    [~, o] = sort(sc);   pool = pool(o);   sc = sc(o);
-    hD = '   %-4s  %-26s  %6s  |  %13s  %6s  %7s  %8s  %8s  %8s  |  %15s  %7s\n';
-    fprintf(hD, 'rank', 'design', 'score', 'wc [rad/s]', 'PM', 'chatter', 'p fast', 'p obs', ...
-            'p slow', 'contour [mm]', 'HF [V]');
-    fprintf(hD, '', '', '', 'min / max', '[deg]', '[V]', '[rad/s]', '[rad/s]', '[rad/s]', ...
-            'max / RMS', '');
-    for r = 1:min(3, numel(pool))
-        i = pool(r);
-        fprintf('   %-4d  %-26s  %6.2f  |  %6.1f/%6.1f  %6.1f  %7.3f  %8.1f  %8.1f  %8.1f  |  %7.3f/%7.3f  %7.3f\n', ...
-                r, D(i).label, sc(r), wcw(i, :), PMw(i), Chw(i), pf(i), po(i), Slw(i), ...
-                M(i, 6), M(i, 5), M(i, 7));
-    end
-    i = pool(1);
-    fprintf('\n   >>> BEST FOR CONTOUR: %s  (contour max %.3f mm, RMS %.3f mm, tip RMS %.3f mm)\n', ...
-            D(i).label, M(i, 6), M(i, 5), M(i, 3));
-    fprintf('       score 1.00 = lowest contour max, contour RMS and HF voltage of this list.\n');
-end
 
-fprintf('\nReport saved in %s\n', out_file);
+%% 6. Ranking: best controller in the frequency domain and in the time domain
+ok = cellfun(@(v) strcmp(v, 'all met'), {D.verdict});           % all requirements met
+Jf = mean([[D.lim_PM]./[D.PM]; [D.Ms]./[D.lim_Ms]; [D.lim_wc]./[D.wc_hi]; [D.chat]./[D.lim_chat]], 1, 'omitnan');
+A  = reshape([D.all], 4, []);                                    % rows: conRMS conMax tipRMS tipMax
+Jt = mean([A(1, :)/min(A(1, :)); A(3, :)/min(A(3, :))], 1);
+lev1 = arrayfun(@(d) level_value(d, 1, 1), D);                  % contour RMS, slow laps
+levN = arrayfun(@(d) level_value(d, max(nl, 1), 1), D);                 % contour RMS, fast laps
+hf   = [D.hf];
+noisy = hf > 1.5*min(hf) & hf > 0.1;
+fprintf('\nRANKING  (Jf: frequency domain, 1 = at the limits, lower = more robust;  Jt: time domain, 1 = best)\n');
+fprintf('%-3s %-26s %6s %6s %-9s %s\n', '#', 'design', 'Jf', 'Jt', 'req.', 'notes');
+[~, o] = sort(Jt);
+for k = o
+    if ok(k), r = 'met'; else, r = 'NOT met'; end
+    if noisy(k), nt = sprintf('HF %.3f V: voltage noise, check ringing', hf(k)); else, nt = ''; end
+    fprintf('%-3d %-26s %6.3f %6.3f %-9s %s\n', D(k).num, D(k).label, Jf(k), Jt(k), r, nt);
+end
+best('frequency domain (min Jf, requirements met)', Jf, ok, D);
+best('time domain      (min Jt: contour + tracking RMS)', Jt, true(size(Jt)), D);
+best('contour max      (worst point of the drawing)', A(2, :), true(size(Jt)), D);
+best('slow laps        (contour RMS level 1: friction)', lev1, true(size(Jt)), D);
+best('fast laps        (contour RMS last level: bandwidth)', levN, true(size(Jt)), D);
+if any(ok)
+    best('compromise       (min Jf/min + Jt/min, requirements met)', Jf/min(Jf(ok)) + Jt/min(Jt), ok, D);
+end
 diary off
+
+%% 7. Figure: errors (whole run and one line per speed level)
+lc = interp1([0 0.5 1], [0.35 0.65 1.0; 0.95 0.65 0.10; 0.65 0.05 0.10], linspace(0, 1, max(nl, 2)));
+q  = {'contour RMS [mm]', 'contour max [mm]', 'tracking RMS [mm]', 'tracking max [mm]'};
+hE = figure('Name', 'Errors', 'Color', 'w', 'Position', [40 60 1100 750]);
+for i = 1:4
+    subplot(2, 2, i);  hold on;  grid on;  box on;
+    all_i = arrayfun(@(d) d.all(i), D);
+    plot(x, all_i, 'k-o', 'LineWidth', 2, 'MarkerFaceColor', 'k', 'DisplayName', 'whole run');
+    for j = 1:nl
+        v = arrayfun(@(d) level_value(d, j, i), D);
+        plot(x, v, '-s', 'Color', lc(j, :), 'LineWidth', 1.2, 'DisplayName', level_name(j, nl));
+    end
+    xlabel(xl);  ylabel(q{i});  title(q{i});
+    yl = ylim;  ylim([0 yl(2)]);
+    if strcmp(x_param, 'design'), set(gca, 'XTick', x, 'XTickLabel', {D.label}, 'XTickLabelRotation', 30); end
+    if i == 1, legend('Location', 'best'); end
+end
+sgtitle(sprintf('Trajectory errors  (%s)', strrep(rep_name, '_', '\_')));
+
+%% 8. Figure: margins (worst motor) and measured chatter
+hM = figure('Name', 'Margins', 'Color', 'w', 'Position', [80 60 1200 700]);
+mq = {'PM',    'phase margin [deg] (min of motors)',              'lim_PM',   '>=';
+      'Ms',    'Ms [-] (max of motors)',                          'lim_Ms',   '<=';
+      'wc_hi', 'crossover wc [rad/s] (max of motors)',            'lim_wc',   '<=';
+      'chat',  'predicted chatter [V/count] (max of motors)',     'lim_chat', '<=';
+      'pobs',  'fastest observer pole [rad/s]',                   '',         '';
+      'hf',    sprintf('measured voltage above %g Hz [V]', f_hf), '',         ''};
+for i = 1:size(mq, 1)
+    subplot(2, 3, i);  hold on;  grid on;  box on;
+    v = [D.(mq{i, 1})];
+    plot(x, v, 'b-o', 'LineWidth', 1.5, 'MarkerFaceColor', 'b');
+    if ~isempty(mq{i, 3}) && ~isnan(D(1).(mq{i, 3}))
+        yline(D(1).(mq{i, 3}), 'r--', ['limit ' mq{i, 4} ' ' num2str(D(1).(mq{i, 3}))]);
+    end
+    if strcmp(mq{i, 1}, 'pobs'), yline(200, 'm:', '~200 rad/s: ringing on the robot'); end
+    xlabel(xl);  title(mq{i, 2});
+    if strcmp(x_param, 'design'), set(gca, 'XTick', x, 'XTickLabel', [D.num]); end
+end
+sgtitle('Margins with the 4.5 ms delay (pp\_core) and measured chatter');
+
+%% 9. Figures along the run: errors and voltages, shapes highlighted (needs the .mat files)
+% plot_runs.m (scripts/plot) draws tracking + contour error in one figure and the two
+% voltages in another, with a shaded band for each shape and a line at each speed level.
+figs = {hE, hM};
+if time_plot
+    have = arrayfun(@(d) ~isempty(d.file), D);
+    if any(have)
+        plot_runs([{D(have).file}.', {D(have).type}.', {D(have).label}.'], traj_id, t_skip, ...
+                  struct('write', false, 'zoom', time_zoom));
+        figs = [figs, {findobj('Type', 'figure', 'Name', 'Errors along the path'), ...
+                       findobj('Type', 'figure', 'Name', 'Voltages along the path'), ...
+                       findobj('Type', 'figure', 'Name', 'Voltages zoom')}];
+    else
+        fprintf('Time plots skipped: no .mat run file of these designs in data/sim or data/lab.\n');
+    end
+end
+figs = [figs{:}];                         % one array of figure handles
+figs = figs(isgraphics(figs, 'figure'));  % skip figures closed or deleted meanwhile
+for k = 1:numel(figs)
+    name = regexprep(get(figs(k), 'Name'), '\s+', '_');
+    try                                   % long runs: lower resolution if memory is short
+        print(figs(k), fullfile(out_dir, [name '.png']), '-dpng', '-r130');
+    catch
+        try
+            print(figs(k), fullfile(out_dir, [name '.png']), '-dpng', '-r80');
+        catch err
+            warning('Figure "%s" not saved: %s', name, err.message);
+        end
+    end
+end
+fprintf('\nTable and figures saved in %s\n', out_dir);
 
 
 %% ---------------- local functions ----------------
-function t = req_tol(name, tol)
-% Tolerance of a requirement, found from the start of its name in the report.
-if     startsWith(name, 'peak'),      t = tol.peak;
-elseif startsWith(name, 'phase'),     t = tol.PM;
-elseif startsWith(name, 'Ms'),        t = tol.Ms;
-elseif startsWith(name, 'chatter'),   t = tol.chatter;
-elseif startsWith(name, 'slowest'),   t = tol.slow;
-elseif startsWith(name, 'crossover'), t = tol.wc;
-elseif startsWith(name, 'gain'),      t = tol.GM;
-else,                                 t = 0;          % unknown requirement: met exactly
+function D = read_report(txt)
+% One struct per design block "==== NN label (...)" of the pp_tune report.
+D = struct('num', {}, 'label', {}, 'wn', {}, 'zeta', {}, 'ifac', {}, 'obs', {}, 'pobs', {}, ...
+           'PM', {}, 'Ms', {}, 'wc', {}, 'wc_hi', {}, 'chat', {}, 'lim_PM', {}, 'lim_Ms', {}, ...
+           'lim_wc', {}, 'lim_chat', {}, 'verdict', {}, 'file', {}, 'all', {}, 'hf', {}, 'lev', {}, ...
+           'type', {});
+num = '[-+\d.eEInfNa]+';                                   % a number, Inf or NaN
+for i = 1:numel(txt)
+    h = regexp(txt{i}, ['^==== (\d+)\s+(.+?)\s+\(wn (' num ') rad/s, zeta (' num '), lambda = (' ...
+               num ') x .*observer (\S+)x = \[([^\]]*)\]'], 'tokens', 'once');
+    if ~isempty(h)                                        % start of a new design
+        p = abs(str2num(h{7})); %#ok<ST2NM>                % observer poles [rad/s]
+        if isempty(p), p = NaN; end                         % PID: no observer
+        D(end+1) = struct('num', str2double(h{1}), 'label', h{2}, 'wn', str2double(h{3}), ...
+                   'zeta', str2double(h{4}), 'ifac', str2double(h{5}), ...
+                   'obs', str2double(regexprep(h{6}, '-.*', '')), 'pobs', max(p), ...
+                   'PM', NaN, 'Ms', NaN, 'wc', [NaN NaN], 'wc_hi', NaN, 'chat', NaN, ...
+                   'lim_PM', NaN, 'lim_Ms', NaN, 'lim_wc', NaN, 'lim_chat', NaN, 'verdict', '', ...
+                   'file', '', 'all', nan(1, 4), 'hf', NaN, 'lev', zeros(0, 4), 'type', 'PP'); %#ok<AGROW>
+        continue
+    end
+    if isempty(D), continue; end
+    r = regexp(txt{i}, ['^\s+(\S.*?\])\s+(>=|<=) (' num ')\s+(' num ')\*?\s+(' num ')\*?\s*$'], ...
+               'tokens', 'once');                          % requirement: name, limit, 2 motors
+    if ~isempty(r)
+        lim = str2double(r{3});  v = [str2double(r{4}), str2double(r{5})];
+        if startsWith(r{1}, 'phase margin'), D(end).PM   = min(v);  D(end).lim_PM   = lim; end
+        if startsWith(r{1}, 'Ms'),           D(end).Ms   = max(v);  D(end).lim_Ms   = lim; end
+        if startsWith(r{1}, 'chatter'),      D(end).chat = max(v);  D(end).lim_chat = lim; end
+        if startsWith(r{1}, 'crossover')
+            D(end).wc = v;  D(end).wc_hi = max(v);  D(end).lim_wc = lim;
+        end
+        continue
+    end
+    t = regexp(txt{i}, 'result: (.*)$', 'tokens', 'once');
+    if ~isempty(t), D(end).verdict = t{1}; continue; end
+    t = regexp(txt{i}, '^\s+type (\w+),', 'tokens', 'once');      % runs_stats: PP or PID
+    if ~isempty(t), D(end).type = t{1}; continue; end
+    t = regexp(txt{i}, 'run file\(s\): (.+?\.mat)', 'tokens', 'once');   % name or full path
+    if ~isempty(t), D(end).file = t{1}; continue; end
+    % 5 tokens: 'all' or 'level N', then con RMS, con max, tip RMS, tip max
+    % (no nested group: MATLAB drops an unmatched nested token, so the count would change)
+    e = regexp(txt{i}, ['errors (all|level \d+)\s*: con RMS (' num ') max (' num ') \| tip RMS (' ...
+               num ') max (' num ')'], 'tokens', 'once');
+    if ~isempty(e)
+        v = str2double(e(2:5));
+        if strcmp(e{1}, 'all')
+            D(end).all = v;
+            hf = regexp(txt{i}, ['HF (' num ') V'], 'tokens', 'once');
+            if ~isempty(hf), D(end).hf = str2double(hf{1}); end
+        else
+            D(end).lev(sscanf(e{1}, 'level %d'), :) = v;
+        end
+    end
 end
 end
 
-function b = gm_ok(GM, tgt)
-% GM target met; NaN (report written before GM was added) is not filtered
-b = isnan(GM) | GM >= tgt.GM_min;
+function f = find_report(name, data_dir)
+% full path of the report: given name / path, or the newest pp_tune_* / runs_stats_* report
+if ~isempty(name)
+    for c = {name, fullfile(data_dir, 'sim', name), fullfile(data_dir, 'lab', name)}
+        if isfile(c{1}), f = c{1}; return; end
+    end
+    error('Report not found: %s', name);
+end
+d = [dir(fullfile(data_dir, 'sim', 'pp_tune_*.txt')); dir(fullfile(data_dir, 'sim', 'runs_stats_*.txt'));
+     dir(fullfile(data_dir, 'lab', 'pp_tune_*.txt')); dir(fullfile(data_dir, 'lab', 'runs_stats_*.txt'))];
+assert(~isempty(d), 'No pp_tune_*.txt or runs_stats_*.txt in %s (sim, lab)', data_dir);
+[~, newest] = max([d.datenum]);
+f = fullfile(d(newest).folder, d(newest).name);
 end
 
-function s = okstr(b)
-% 'ok' / 'NOT met' for the check printout
-if b, s = 'ok'; else, s = 'NOT met'; end
+function f = run_path(name, rep_dir, data_dir)
+% full path of a run file ('' if it does not exist any more)
+f = '';
+if isempty(name), return; end
+for c = {name, fullfile(rep_dir, name), fullfile(data_dir, 'sim', name), fullfile(data_dir, 'lab', name)}
+    if isfile(c{1}), f = c{1}; return; end
+end
 end
 
-function [pf, po] = label_poles(label, obs_cap)
-% Fastest controller pole pf and fastest observer pole po [rad/s] from a pp_tune label
-% 'wn<wn> z<zeta> i<ifac> obs<f>' (or obs<f1>-<f2>).
-%   pair: zeta < 1 -> |p| = wn;  zeta >= 1 -> fast real pole wn*(zeta + sqrt(zeta^2 - 1))
-%   integral pole lambda = ifac*zeta*wn;   observer = f x fastest pole, at most obs_cap
-pf = NaN;  po = NaN;
-t = regexp(label, 'wn([\d.]+) z([\d.]+) i([\d.]+) obs([\d.]+)-?([\d.]*)', 'tokens', 'once');
-if isempty(t), return, end
-wn = str2double(t{1});   z = str2double(t{2});   ifac = str2double(t{3});
-if z >= 1, pf = wn*(z + sqrt(z^2 - 1)); else, pf = wn; end
-pf = max(pf, ifac*z*wn);
-f = str2double(t{4});
-if ~isempty(t{5}), f = max(f, str2double(t{5})); end
-po = min(f*pf, obs_cap);
+function best(what, J, ok, D)
+% print the design with the smallest J among the allowed ones (ok)
+J(~ok | isnan(J)) = Inf;
+[v, k] = min(J);
+if isinf(v), fprintf('  best %s: none\n', what); return; end
+fprintf('  best %s: #%d %s  (%.3f)\n', what, D(k).num, D(k).label, v);
 end
 
+function v = level_value(d, j, i)
+% value i (1 con RMS, 2 con max, 3 tip RMS, 4 tip max) of speed level j, NaN if missing
+if size(d.lev, 1) >= j, v = d.lev(j, i); else, v = NaN; end
+end
+
+function s = level_name(j, n)
+% legend name of speed level j out of n
+if j == 1, s = 'level 1 (slow laps)';
+elseif j == n, s = sprintf('level %d (fast laps)', j);
+else, s = sprintf('level %d', j);
+end
+end

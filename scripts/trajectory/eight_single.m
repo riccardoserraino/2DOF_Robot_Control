@@ -5,22 +5,22 @@ function [x, y, vx, vy, ax, ay] = eight_single(t)
 %   3. then               : laps; the curve parameter follows a quintic time law over each
 %                           lap (zero speed and acceleration at the start of every lap)
 %
-% SHAPE (Lissajous curve 1:2, centred at c, turned by the angle rot)
+% SHAPE (Lissajous curve 1:2, centred at c, long axis along x; rot turns it if needed)
 %   p = c + R(rot)*[Ax sin(th); Ay sin(2 th)],   th = 0 -> 2 pi in one lap
 %   th = 0 is the crossing point at the centre: every lap starts and ends there.
 %   Velocity and acceleration are the exact derivatives (chain rule in th):
 %     v = R*dp/dth * th',   a = R*(d2p/dth2 * th'^2 + dp/dth * th'')
-% WHY TURNED: a horizontal eight loads mostly motor 3165 (at 6 V on 3165 the motor 3166
-% is only at 3.8 V). Turned by 27 deg both motors get the same peak voltage.
-% SIZE: 78 x 56 mm -> joints within 18.4 / 19.2 deg (circle of the benchmark: 19.7 deg).
+% HORIZONTAL (rot = 0): the lobes are left and right of the centre. It loads motor 3165
+% more than 3166 (at 6 V on 3165, 3166 is at 3.9 V); rot = 27 gives equal peak voltages.
+% SIZE: 84 x 60 mm -> joints within 16.0 / 19.6 deg (circle of the benchmark: 19.7 deg).
 % Speeds for the benchmark (row "eight" of traj_sequence.m): check_trajectory.m, traj_id = 8.
 
 %% Settings (change here)
 speed  = 1;                 % [-] 1 = one lap in T0; 2 = twice as fast (acceleration x4)
 T0     = 4;                 % [s] lap time at speed = 1
-Ax     = 0.039;             % [m] half width of the eight (along its long axis)
-Ay     = 0.028;             % [m] height of each lobe
-rot    = 27;                % [deg] turn of the eight (same peak voltage on both motors)
+Ax     = 0.042;             % [m] half width of the eight (along x)
+Ay     = 0.030;             % [m] height of each lobe (along y)
+rot    = 0;                 % [deg] 0 = horizontal (27 = same peak voltage on both motors)
 c      = [0.127; 0.127];    % [m] centre (crossing point) of the eight
 home   = [0.127; 0.127];    % [m] tip position at t = 0
 t_app  = 1.0;               % [s] time of the approach home -> start point

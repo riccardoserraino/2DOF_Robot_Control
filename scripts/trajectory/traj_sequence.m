@@ -30,10 +30,11 @@ order = [2, 1, 3, 4];              % shapes in sequence: 1 = square, 2 = circle,
 speeds = [1, 3.97, 6.64;           % 1 square : 4 s lap, ~3 V, ~6 V (saturation)
           1, 4.18, 6.91;           % 2 circle
           1, 5.23, 8.55;           % 3 rhombus
-          1, 3.15, 5.93];          % 4 eight: 3 V and 7 V with the REAL motor (k_plant + static
-                                   %   friction); with *_load they would be 2.63 (3 V), 4.78 (6 V).
-                                   %   The real motor needs ~15 % less voltage than *_load:
-                                   %   7 V of the real motor = really in saturation on the CNC
+          1, 2.90, 5.21];          % 4 eight (horizontal): 3 V and 7 V on motor 3165 with the
+                                   %   REAL motor (k_plant + static friction); with *_load they
+                                   %   would be 2.55 (3 V), 4.31 (6 V). The real motor needs
+                                   %   ~15 % less voltage than *_load: 7 V of the real motor =
+                                   %   really in saturation on the CNC (3166 reaches 4.4 V)
 T0     = [4; 4; 4; 4];             % [s] lap time at speed 1 of each shape (same rows)
 laps_per_level = 2;                % laps at each speed
 
@@ -45,9 +46,9 @@ D     = 0.085;                     % [m] circle diameter
 th0   = 5*pi/4;                    % [rad] start point on the circle (bottom-left)
 dx    = 0.085;                     % [m] rhombus horizontal diagonal
 dy    = 0.060;                     % [m] rhombus vertical diagonal
-Ax    = 0.039;                     % [m] eight: half width (along its long axis)
-Ay    = 0.028;                     % [m] eight: height of each lobe
-rot   = 27;                        % [deg] eight: turn (same peak voltage on both motors)
+Ax    = 0.042;                     % [m] eight: half width (along x)
+Ay    = 0.030;                     % [m] eight: height of each lobe (along y)
+rot   = 0;                         % [deg] eight: 0 = horizontal (27 = equal motor voltages)
 ccw   = true;                      % true = counter-clockwise
 
 % timing

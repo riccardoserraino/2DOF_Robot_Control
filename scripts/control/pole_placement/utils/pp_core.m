@@ -6,6 +6,8 @@ function [res, ctrl] = pp_core(k_m, tau_m, des, cfg)
 % INPUTS
 %   k_m, tau_m  [k_3165 k_3166], [tau_3165 tau_3166]   controller model [rad/(V s)], [s]
 %   des         .wn [rad/s], .zeta [-], .lambda [rad/s] (= ifac*zeta*wn), .obs_factor (2x1) [-]
+%               .obs_pole (2x1) [rad/s], optional: the 2 observer poles given directly (same on
+%               both motors); when present and not empty it replaces obs_factor
 %               OR .p: the 3 controller poles given directly, 3x1 (both motors) or
 %               3x2 (one column per motor: column 1 = 3165, column 2 = 3166); then wn, zeta,
 %               lambda are not used. Observer and every check work the same way.
@@ -49,7 +51,11 @@ for i = 1:2
     Ai = [A, zeros(2, 1); -C, 0];   Bi = [B; 0];
     K  = acker(Ai, Bi, p);
     Kx = K(1:2);   Ki = K(3);
-    p_obs = -min(des.obs_factor(:)*max(abs(p)), cfg.obs_max(:));
+    if isfield(des, 'obs_pole') && ~isempty(des.obs_pole)
+        p_obs = -min(abs(des.obs_pole(:)), cfg.obs_max(:));        % fixed observer speed
+    else
+        p_obs = -min(des.obs_factor(:)*max(abs(p)), cfg.obs_max(:));   % x fastest pole
+    end
     L  = acker(A', C', p_obs)';
 
     % controller as one block: states [xhat; eI], inputs r and y, output u

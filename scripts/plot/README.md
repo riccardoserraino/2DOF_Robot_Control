@@ -2,10 +2,12 @@
 
 Back to the [scripts README](../README.md).
 
-This guide covers two scripts:
+This guide covers three scripts:
 
 - `../run_and_save.m` saves a run (simulation or robot) to a `.mat` file.
-- `validate_controllers.m` (this folder) loads saved runs and compares them.
+- `validate_controllers.m` (this folder) loads saved runs and compares them (margins, KPIs).
+- `plot_runs.m` (this folder) plots errors and voltages of saved runs along the path, shape by
+  shape (section 4).
 
 ---
 
@@ -125,3 +127,69 @@ Two runs with the same gains give **identical** MODEL tables. This table compare
 
 For a fair PID vs PP comparison, use the same path, the same `t_skip`, the same feedforward,
 and a similar crossover wc.
+
+---
+
+## 4. Errors, voltages and stats of saved runs with `plot_runs`
+
+`plot_runs` is a function: no settings to edit, the runs are passed as an argument with the
+**same rows as `validate_controllers`** (`{file, type, label}`), plus an optional 4th column with
+the design parameters `[wn zeta ifac obs]` (only used as x axis by `pp_tune_analyze`).
+Old 2-column lists `{file, label}` still work (type taken from the model name).
+
+```matlab
+addpath('scripts/plot')          % from the repository root
+
+runs = {
+%  file (name only is enough)                 type    label         [wn zeta ifac obs]
+  'Model_pp_obs_20261201_101500_7.mat',       'PP',   'B0 sim',     [28 1.5 0.25 2.5]
+  'CNC_pp_obs_B0_20261201_160000_7.mat',      'PP',   'B0 robot',   [28 1.5 0.25 2.5]
+  'CNC_pid_ff_wc40_20261201_150000_7.mat',    'PID',  'PID robot',  []
+};
+plot_runs(runs)                  % benchmark path (traj_id = 7), analysis from t = 1.5 s
+plot_runs(runs, 7, 2.0)          % start the analysis at 2 s
+R = plot_runs(runs, 7, 1.5, struct('write', false));   % table only, no stats file
+```
+
+The files are searched as in `validate_controllers` (`data/`, `data/sim`, `data/lab`, or a full
+path). All the runs must be on the same path (`traj_id`).
+
+**What you get.**
+
+| output | content |
+|---|---|
+| figure **Errors along the path** | top: tracking error, bottom: contour error [mm], all runs overlaid |
+| figure **Voltages along the path** | top: motor 3165, bottom: motor 3166 [V], dotted lines at ±6 V |
+| table in the Command Window | per run and per shape (+ `all`): contour RMS/max, tracking RMS/max [mm], peak voltage, voltage above 20 Hz [V] |
+| `runs_stats_<date>_<time>.txt` | in the folder of the first run (`data/sim` or `data/lab`), same format as a `pp_tune` report |
+
+**The stats file.** One block per run with:
+
+- **model values** computed from the gains saved in the run (`Kx, Ki, A_obs, B_obs` for PP,
+  `kp, ki, kd, N_pid` for PID, with `k/tau_xxxx_load`), loop `L = Cfb·G·e^(-s·4.5 ms)`:
+  phase margin, Ms, crossover wc, gain margin, predicted chatter (one encoder count × max|Cfb|
+  above 100 rad/s), slowest closed-loop pole, observer poles; `*` = requirement not met;
+- **measured values**: peak |u| of the run, voltage above 20 Hz (HF), contour and tracking
+  RMS/max for the whole run, per speed level and per shape.
+
+Open it with `control/pole_placement/pp_tune_analyze.m` (`study_file = 'runs_stats_....txt'`,
+or `''` for the newest report): it draws the same figures as for a `pp_tune` report and
+**ranks the runs**: best in the frequency domain (robustness at its bandwidth, requirements
+met), best in the time domain (contour + tracking RMS), best contour max, best slow laps
+(friction), best fast laps (bandwidth), and the compromise.
+
+In both figures every shape (circle, square, rhombus, eight) has its own shaded band and name,
+and a dotted line marks where each new speed level starts. The windows come from the path
+itself (`traj_select(-1 - i, traj_id)`), so they follow any change of the path.
+
+**How to read it.**
+
+- **Tracking** error includes the lag along the path; **contour** error is only the shape error.
+- Inside each shape the laps get faster: errors in the **slow laps** come from **friction** at the
+  velocity reversals (friction compensation, integral pole); errors in the **fast laps** are a
+  **lag** set by the **bandwidth** (wn, delay).
+- Voltage touching the dotted lines = saturation; a dense, noisy band = chatter or ringing
+  (compare with the `HF` column of the table).
+
+`pp_tune_analyze.m` also calls `plot_runs` by itself (without writing a stats file) for the
+designs it analyzes (`time_plot = true`, the `.mat` files must still be in `data/sim` or `data/lab`).

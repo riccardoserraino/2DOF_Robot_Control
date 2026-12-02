@@ -24,9 +24,8 @@ runs = {
 %  file: name only (searched in data/sim and data/lab), 'sim/...', 'lab/...' or full path
 %  file                                       type    label
 %  type = 'PID' or 'PP' (used to rebuild the loop); label = any text for the legend
-   'Model_pp_obs_20261124_191227_7.mat',    'PP',  'PP+FF obs[3;3] model '
-  % 'CNC_pp_obs_square_44_1.mat',    'PP',  'PP+FF obs[4;4] real'
-};
+   'Model_pp_obs_20261130_223426_7.mat',    'PP',  'PP+FF obs[2.5;2.5] '
+   };
 
 %% ===== Options =====
 opt.N_pid     = 100;            % derivative filter of the Simulink PID block (default)
