@@ -13,6 +13,7 @@
 %   - the gains of the controller used in that run
 %       PID: kp_xxxx ki_xxxx kd_xxxx        PP: Kx_xxxx Ki_xxxx A_obs_xxxx B_obs_xxxx
 %       LQG: kfxxxx (Kalman filter: Aa, Ba, Ca, L, Qn, Rn, ...)  klqgxxxx (LQR gain)
+%       MPC: no fixed gains: the MODEL analysis is skipped (NaN), only DATA and TIP KPIs
 %   - the plant parameters k_xxxx_load, tau_xxxx_load (from parameters.m)
 %
 % LQG runs (CNC_LQG.slx: Kalman filter [theta, omega, d] + LQR + feedforward) do not need
@@ -203,6 +204,14 @@ clear runs figs0 log_file           % next call: define runs again (or use the l
 function m = model_kpi(S, type, mot, opt)
 % Loop functions from the model: plant G (from k, tau) and feedback part of
 % the controller Cfb (u = -Cfb*y, reference and feedforward set to zero).
+if strcmpi(type, 'MPC')    % no fixed LTI controller: no loop analysis
+    m = struct('L', [], 'w', [], 'Lw', [], 'Sw', [], 'Tw', [], 'cl_poles', [], 'bundle', {{}});
+    for n = {'Ms','GM_from_Ms','PM_from_Ms','GM','PM','wc','delay_margin_ms','noise','slow_sigma','slow_zeta','Ms_worst'}
+        k.(n{1}) = NaN;
+    end
+    m.lqg = lqg_kpi(S, type, mot, opt);  m.kpi = k;
+    return
+end
 G   = plant_ss(S.(['k_' mot '_load']), S.(['tau_' mot '_load']));
 Cfb = feedback_controller(S, type, mot, opt);
 
@@ -282,7 +291,7 @@ switch upper(type)
         C1  = ss(Aa - Lk*Ca - Ba*Kt, Lk, -Kt, 0);      % y_m -> u
         Cfb = (pi/180)*C1;                             % u = C1*y_m = -Cfb*y
     otherwise
-        error('Unknown controller type "%s" (use PID, PP or LQG)', type);
+        error('Unknown controller type "%s" (use PID, PP, LQG or MPC)', type);
 end
 end
 
@@ -322,6 +331,8 @@ before = t < t_dist;                       % part of the run before the disturba
 track  = before & t >= opt.t_skip;         % ... without the initial transient
 
 d.t = t;  d.r = r;  d.y = y;  d.e = e;  d.u = u;  d.t_dist = t_dist;
+d.uff = nan(size(t));                      % friction feedforward, logged by the MPC models
+if strcmpi(type, 'MPC'), uf = get_signal(S, ['uff_' mot], t); if ~isempty(uf), d.uff = uf; end, end
 k.e_max  = max(abs(e(track)));
 k.e_rms  = sqrt(mean(e(track).^2));
 k.u_peak = max(abs(u));
@@ -333,7 +344,9 @@ end
 % --- disturbance test: error change after d starts
 [k.dist_peak, k.dist_rec, k.dist_IAE] = deal(NaN);
 d.tp = [];  d.ep = [];
-if isfinite(t_dist)
+if isfinite(t_dist) && nnz(t >= t_dist) < 2
+    warning('Motor %s: the disturbance starts at the end of the run (t = %.3f s): not evaluated.', mot, t_dist);
+elseif isfinite(t_dist)
     pre = t >= t_dist - 0.1 & t < t_dist;
     if any(pre), e0 = mean(e(pre)); else, e0 = e(i_d); end
     post = t >= t_dist;
@@ -598,6 +611,9 @@ disp(tbl);
 end
 
 function plot_robustness(m, names, col, label)
+keep = arrayfun(@(x) ~isempty(x.L), m);     % MPC runs have no loop functions
+if ~any(keep), return; end
+m = m(keep);  names = names(keep);  col = col(keep, :);
 nR = numel(m);
 light = @(c) 0.35*c + 0.65;
 th = linspace(0, 2*pi, 200);
@@ -682,7 +698,12 @@ for row = 1:3
                     ylabel('e = r - y [deg]');
                 case 3
                     h(j) = plot(d.t, d.u, 'Color', col(j,:), 'LineWidth', 1.0);
-                    ylabel('u [V]');
+                    if any(isfinite(d.uff))                 % MPC friction feedforward, dotted
+                        plot(d.t, d.uff, ':', 'Color', col(j,:), 'LineWidth', 1.2);
+                        ylabel('u (solid), u_{ff} (dotted) [V]');
+                    else
+                        ylabel('u [V]');
+                    end
             end
         end
         if row == 1, title(['motor ' motors{i}]); legend(h, names, 'Location', 'best'); end
@@ -732,9 +753,15 @@ v   = diff(Pd, 1, 2);
 v   = v(:, vecnorm(v) > 1e-9);                     % drop repeated points
 ang = abs(atan2(v(1,1:end-1).*v(2,2:end) - v(2,1:end-1).*v(1,2:end), ...
                 sum(v(:,1:end-1).*v(:,2:end), 1)));
-[~, ic] = max(ang);
+[amax, ic] = max([ang, 0]);
 P_unique = Pd(:, [true, vecnorm(diff(Pd,1,2)) > 1e-9]);
-pc = P_unique(:, min(ic+1, size(P_unique,2)));
+if amax > deg2rad(20)          % polygon: zoom on the sharpest corner
+    pc = P_unique(:, min(ic+1, size(P_unique,2)));
+    zoom_title = 'Zoom on the sharpest corner';
+else                           % smooth path (circle): zoom on the largest contour error
+    jw = find(ok, 1);  [~, im] = max(tip(jw).e_contour);  pc = tip(jw).Pd(:, im);
+    zoom_title = sprintf('Zoom on the largest contour error (%s)', names{jw});
+end
 zw = 3e-3;
 
 figure('Name', 'Tip (x, y)', 'Color', 'w');
@@ -754,7 +781,7 @@ for z = 1:2
         title('Path'); legend([h0, h], [{'desired'}, lab], 'Location', 'best');
     else
         xlim(pc(1) + [-zw zw]); ylim(pc(2) + [-zw zw]);
-        title(sprintf('Zoom on the sharpest corner (\\pm%g mm)', 1e3*zw));
+        title(sprintf('%s (\\pm%g mm)', zoom_title, 1e3*zw));
     end
 end
 nexttile; hold on; grid on; box on

@@ -83,7 +83,7 @@ if ~exist('d_amp_3165', 'var'), d_amp_3165 = 0; end   % input disturbance on mot
 if ~exist('d_amp_3166', 'var'), d_amp_3166 = 0; end   % input disturbance on motor 3166 [V]
 if ~exist('d_time', 'var'),     d_time     = 5; end   % time of the disturbance step [s]
 
-%% 9. Pole placement models of origin/riky (Model_pp_obs, CNC_pp_obs) - to remove when the
+%% 9. PP models (origin/riky) and MPC scripts (origin/giulz) - to remove when the
 % friction compensator is the same for every controller
 % Stribeck of the simulated plant: friction = [Vc + (Vs - Vc) exp(-(w/ws)^2)] tanh(w/w_eps)
 ws_plant = 0.05;                                   % [rad/s] Stribeck speed
