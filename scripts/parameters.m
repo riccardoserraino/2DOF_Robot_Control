@@ -52,12 +52,16 @@ w_eps   = 0.02;       % [rad/s] width of the smooth sign (tanh); results insensi
 
 %% 6. Plant used in simulation
 % Controller, observers and feedforward use *_load (the model we know).
-% The simulated motor uses *_plant, so model and "real" plant differ as on the bench.
-use_real_plant = true;     % true -> model of section 5, false -> plant equal to the model
+% The simulated motor uses *_plant, so model and "real" plant differ as on the bench: linear,
+% with k/tau of section 5 as a realistic error on the parameters, the delay Td and the ZOH of
+% the 2 ms controller (setup_tools/set_sim_plant.m). Coulomb friction off (Vc = 0): the friction
+% compensator is evaluated only on the robot.
+Ts_ctrl = 0.002;           % [s] sample time of the controller (ZOH at the motor input)
+use_real_plant = true;     % true -> linear part of section 5 + delay, false -> plant equal to the model
 
 if use_real_plant
-    k_3165_plant = k_3165_fric;   tau_3165_plant = tau_3165_fric;   Td_3165 = Td_fric;   Vc_3165 = Vc_3165_fric;
-    k_3166_plant = k_3166_fric;   tau_3166_plant = tau_3166_fric;   Td_3166 = Td_fric;   Vc_3166 = Vc_3166_fric;
+    k_3165_plant = k_3165_fric;   tau_3165_plant = tau_3165_fric;   Td_3165 = Td_fric;   Vc_3165 = 0;
+    k_3166_plant = k_3166_fric;   tau_3166_plant = tau_3166_fric;   Td_3166 = Td_fric;   Vc_3166 = 0;
 else
     k_3165_plant = k_3165_load;   tau_3165_plant = tau_3165_load;   Td_3165 = 0;   Vc_3165 = 0;
     k_3166_plant = k_3166_load;   tau_3166_plant = tau_3166_load;   Td_3166 = 0;   Vc_3166 = 0;
@@ -87,7 +91,7 @@ if ~exist('d_time', 'var'),     d_time     = 5; end   % time of the disturbance 
 % friction compensator is the same for every controller
 % Stribeck of the simulated plant: friction = [Vc + (Vs - Vc) exp(-(w/ws)^2)] tanh(w/w_eps)
 ws_plant = 0.05;                                   % [rad/s] Stribeck speed
-if use_real_plant, Vs_3165 = 0.34; Vs_3166 = 0.34; else, Vs_3165 = 0; Vs_3166 = 0; end
+Vs_3165 = 0;  Vs_3166 = 0;                         % no friction in the simulated plant
 % friction feedforward of the PP: u_ff = ff_scale*[Vc + (Vs - Vc) exp(-(w/ws)^2)]*tanh(w/w_eps)
 ff_scale = 0.5;        % [-] 0 = off, 1 = full identified friction
 ff_lead  = 0.004;      % [s] reference speed taken ahead
