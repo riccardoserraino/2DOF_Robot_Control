@@ -4,7 +4,7 @@ function [mot, req] = pp_setup()
 % HOW TO USE
 %   [mot, req] = pp_setup();
 %   mot(1) is motor 3165, mot(2) is motor 3166. Each one has:
-%       mot(1).k, mot(1).tau        model G(s) = k/(s(tau s + 1)) = k/tau_xxxx_plant of parameters.m
+%       mot(1).k, mot(1).tau        model G(s) = k/(s(tau s + 1)) = k/tau_xxxx_load of parameters.m (identified model)
 %       mot(1).A, .B, .C, .G        state-space model in encoder degrees
 %       mot(1).Ai, .Bi              the same model with the integral state added
 %       mot(1).Cpid, .p_pid         the PID of pid_tune.m and its closed-loop poles
@@ -120,6 +120,6 @@ end
 function P = read_parameters(params_file)
 % Runs parameters.m here and copies the plant model the controller is designed on.
 run(params_file);
-P.k_3165 = k_3165_plant;   P.tau_3165 = tau_3165_plant;
-P.k_3166 = k_3166_plant;   P.tau_3166 = tau_3166_plant;
+P.k_3165 = k_3165_load;    P.tau_3165 = tau_3165_load;
+P.k_3166 = k_3166_load;    P.tau_3166 = tau_3166_load;
 end

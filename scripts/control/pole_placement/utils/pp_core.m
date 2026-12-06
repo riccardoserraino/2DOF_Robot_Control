@@ -86,7 +86,5 @@ for i = 1:2
     assignin('base', ['beta_'  n], cfg.beta);
     a = real(poly(p));
     assignin('base', ['lamf_'  n], a(4)/a(3));              % optional reference prefilter
-    assignin('base', ['k_'   n '_load'], k);                % feedforward = controller model
-    assignin('base', ['tau_' n '_load'], tau);
 end
 end

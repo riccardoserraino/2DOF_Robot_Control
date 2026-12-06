@@ -103,7 +103,7 @@ if strcmp(mode, 'poles')
 elseif ~strcmp(mode, 'params')
     error('pole_place: mode must be ''params'' or ''poles''.');
 end
-[res, ctrl] = pp_core([k_3165_plant, k_3166_plant], [tau_3165_plant, tau_3166_plant], des, cfg);
+[res, ctrl] = pp_core([k_3165_load, k_3166_load], [tau_3165_load, tau_3166_load], des, cfg);
 mots = {'3165', '3166'};
 
 % CNC_pp_obs.slx still contains an unused PID side loop (PID -> model -> scope) that reads

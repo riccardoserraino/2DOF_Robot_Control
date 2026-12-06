@@ -90,8 +90,8 @@ lim = [6;   % [V]     peak voltage on the test step: 80 % of Vmax = 6 V
 lab    = {'peak voltage [V]', 'phase margin [deg]', 'Ms [-]', 'chatter [V]', 'slowest pole [rad/s]', ...
           'crossover wc [rad/s]', 'gain margin [dB]'};
 is_min = [false; true; false; false; true; false; true];   % true = the value must be ABOVE the limit
-k_nom   = [k_3165_plant,   k_3166_plant];            % controller model (nominal plant)
-tau_nom = [tau_3165_plant, tau_3166_plant];
+k_nom   = [k_3165_load,   k_3166_load];              % controller model (identified model)
+tau_nom = [tau_3165_load, tau_3166_load];
 
 fixed_obs = ~isempty(obs_pole_list);                 % true: observer poles in rad/s
 if fixed_obs, olist = obs_pole_list; else, olist = obs_list; end
