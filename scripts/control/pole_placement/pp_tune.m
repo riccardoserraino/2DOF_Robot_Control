@@ -97,7 +97,7 @@ fixed_obs = ~isempty(obs_pole_list);                 % true: observer poles in r
 if fixed_obs, olist = obs_pole_list; else, olist = obs_list; end
 if size(olist, 2) == 1, olist = [olist, olist]; end
 if isempty(ff_lead_model_list), ff_lead_model_list = 0; end
-if isempty(ff_scale_list), ff_scale_list = ff_scale; end      % value of parameters.m
+if isempty(ff_scale_list), ff_scale_list = 0; end            % friction FF replaced by friction_comp (fc_on)
 if strcmp(combine, 'grid')                          % every combination
     assert(~isempty(wn_list), 'pp_tune: wn_list = [] is allowed only with combine = ''pairs''.');
     [W, Z, F, O, LD, SC] = ndgrid(wn_list, zeta_list, ifac_list, 1:size(olist, 1), ...
