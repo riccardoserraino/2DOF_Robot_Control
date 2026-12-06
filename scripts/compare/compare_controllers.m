@@ -10,7 +10,7 @@ function R = compare_controllers(src, varargin)
 %                       <folder>/analysis/
 %     'window'   1.0    [s] contour error: nearest point of the desired path searched within
 %                       +-window seconds of the same instant
-%     'f_hf'     10     [Hz] voltage "chatter" = RMS of the applied voltage above this frequency
+%     'f_hf'     20     [Hz] voltage noise = RMS of the applied voltage above this frequency
 %     'u_sat'    6      [V] saturation of the voltage
 %
 %   SIGNALS (the same for every controller)
@@ -32,7 +32,7 @@ function R = compare_controllers(src, varargin)
 %     "Performance": indices per lap against the speed, one line per controller.
 %     "Overview": errors over the whole run and summary bars per figure.
 
-op = struct('save', true, 'window', 1.0, 'f_hf', 10, 'u_sat', 6);
+op = struct('save', true, 'window', 1.0, 'f_hf', 20, 'u_sat', 6);
 for i = 1:2:numel(varargin), op.(varargin{i}) = varargin{i+1}; end
 if nargin < 1, src = ''; end
 
@@ -245,6 +245,11 @@ for j = 1:2
     J(j).y = resample_to(tj, y, t);
     J(j).u = resample_to(tj, u, t);
 end
+
+% align with traj.fasi: the recording can start before or after the trajectory
+k1 = find(hypot(xd - xd(1), yd - yd(1)) > 1e-5, 1);
+k2 = find(hypot(traj.x - traj.x(1), traj.y - traj.y(1)) > 1e-5, 1);
+if ~isempty(k1) && ~isempty(k2), t = t - (t(k1) - traj.t(k2)); end
 
 r = struct();
 r.file  = file;

@@ -41,29 +41,44 @@ tau_3165_load   = 0.037421535883333;
 k_3166_load     = 1.381159339691515;
 tau_3166_load   = 0.038119941238613;
 
-%% 5. Modeling of the disturbances: plant used in simulation
-% Controller and feedforward use *_load (the model we know).
+%% 5. Model with separated Coulomb friction (model_id/fit_friction.m, mean of the two seeds)
+% Same data and structure as section 4, plus Coulomb friction as input voltage and an input delay:
+%   tau*dw = -w + k*(u(t - Td) - Vc*tanh(w/w_eps))
+% k is higher than k_load because here the friction is not absorbed in the linear part.
+k_3165_fric = 1.78;   tau_3165_fric = 0.0435;   Vc_3165_fric = 0.12;   % Vc [V]
+k_3166_fric = 1.74;   tau_3166_fric = 0.0451;   Vc_3166_fric = 0.14;
+Td_fric = 0.0035;     % pure input delay [s] (ZOH of the 2 ms controller excluded)
+w_eps   = 0.02;       % [rad/s] width of the smooth sign (tanh); results insensitive in 0.005-0.05
+
+%% 6. Plant used in simulation
+% Controller, observers and feedforward use *_load (the model we know).
 % The simulated motor uses *_plant, so model and "real" plant differ as on the bench.
-% Realistic values: fit of the multisine data with delay + Coulomb friction.
-%   Td    = pure delay at the motor input [s] (ZOH of the 2 ms controller excluded)
-%   Vc    = Coulomb friction as equivalent input voltage [V]
-%   w_eps = width of the smooth transition around zero speed [rad/s] (tanh)
-use_real_plant = true;     % true -> realistic plant, false -> plant equal to the model
-w_eps = 0.02;              % [rad/s] about 1 deg/s; raise to 0.05 if the simulation is slow
+use_real_plant = true;     % true -> model of section 5, false -> plant equal to the model
 
 if use_real_plant
-    k_3165_plant = 1.77;   tau_3165_plant = 0.0428;   Td_3165 = 0.0035;   Vc_3165 = 0.12;
-    k_3166_plant = 1.74;   tau_3166_plant = 0.0444;   Td_3166 = 0.0035;   Vc_3166 = 0.14;
+    k_3165_plant = k_3165_fric;   tau_3165_plant = tau_3165_fric;   Td_3165 = Td_fric;   Vc_3165 = Vc_3165_fric;
+    k_3166_plant = k_3166_fric;   tau_3166_plant = tau_3166_fric;   Td_3166 = Td_fric;   Vc_3166 = Vc_3166_fric;
 else
     k_3165_plant = k_3165_load;   tau_3165_plant = tau_3165_load;   Td_3165 = 0;   Vc_3165 = 0;
     k_3166_plant = k_3166_load;   tau_3166_plant = tau_3166_load;   Td_3166 = 0;   Vc_3166 = 0;
 end
 
-%% 6. Test switches (blocks added by setup_tools/add_test_switches.m)
+%% 7. Friction compensator of the controllers (independent of use_real_plant)
+% u_comp = -(Vc_ff*tanh(w_ref/w_eps) - bv*w_ref): adds the Coulomb friction and removes the
+% viscous part that the linear feedforward already gives (k_load identified with friction inside).
+Vc_3165_ff = Vc_3165_fric;   bv_3165 = 1/k_3165_load - 1/k_3165_fric;   % bv [V/(rad/s)]
+Vc_3166_ff = Vc_3166_fric;   bv_3166 = 1/k_3166_load - 1/k_3166_fric;
+
+%% 7b. Feedforward lead (setup_tools/add_ff_lead.m)
+% Feedforward and friction compensator read the reference T_ff ahead, so that the voltage reaches
+% the motor in time: T_ff = loop delay = Td_fric + ZOH of the 2 ms controller. 0 = no lead.
+if ~exist('T_ff', 'var'), T_ff = Td_fric + 0.002/2; end   % [s]
+
+%% 8. Test switches (blocks added by setup_tools/add_test_switches.m)
 % Default values only if not set yet: a value written in the command window (ff_on = 0) is kept.
 % setup.m sets them from setup_cfg.test; run_and_save stores them in every run.
 if ~exist('ff_on', 'var'),      ff_on      = 1; end   % feedforward: 1 on, 0 off
-if ~exist('fc_on', 'var'),      fc_on      = 0; end   % Coulomb compensation in the feedforward: 1 on, 0 off
+if ~exist('fc_on', 'var'),      fc_on      = 0; end   % friction compensator (section 7): 1 on, 0 off
 if ~exist('d_amp_3165', 'var'), d_amp_3165 = 0; end   % input disturbance on motor 3165 [V] (0 = none)
 if ~exist('d_amp_3166', 'var'), d_amp_3166 = 0; end   % input disturbance on motor 3166 [V]
 if ~exist('d_time', 'var'),     d_time     = 5; end   % time of the disturbance step [s]
