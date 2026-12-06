@@ -31,8 +31,8 @@
 %   higher ifac     : friction and model errors removed sooner, but less PM / higher Ms
 %                     (the integrator adds phase lag near the crossover)
 % HOW TO USE
-%   1. Choose the path with traj_id below (traj_select.m): the model reads the same
-%      variable through its Constant block "traj_id".
+%   1. Choose the path below (genera_traiettoria.m): the model reads traj_ref through its
+%      From Workspace block, as in the bench runs.
 %   2. Set the lists of section 1 and run (about 15 s per simulation).
 %   3. Run pp_tune_analyze.m: it reads the report (errors included), lets you pick the runs
 %      and plots errors and margins against the parameter you changed. The .mat files are
@@ -48,8 +48,7 @@ addpath(this, fullfile(this, 'utils'), scripts_dir, slx_dir, fullfile(scripts_di
 %% 1. Settings (the only lines to change)
 model_name = 'Model_pp_obs';               % simulation model in slx/ (with the feedforward
                                            % lead block, tools/make_fflead_models.m)
-traj_id    = 7;                            % path (traj_select.m): 1 square, 2 square_speeds,
-                                           % 3 circle, 4 triangle, 5 star, 6 rhombus, 7 traj_sequence
+path_name  = 'prova_finale';                 % path of genera_traiettoria.m (traj_ref read by the model)
 path_time  = true;                         % true : Stop Time = length of the path
                                            % false: keep the Stop Time saved in the model
 t_skip     = 0;                          % [s]  errors measured after this time (home -> path)
@@ -65,8 +64,8 @@ zeta_list = [1.5];
 ifac_list = [0.15];
 obs_list  = [];
 obs_pole_list = [200 200];
-ff_lead_model_list = [0.0045 0.006 0.0075];
-ff_scale_list      = [0.5 0.75];
+ff_lead_model_list = [0];          % no longer used by the model (lead = T_ff, parameters.m)
+ff_scale_list      = [0];          % no longer used by the model (friction_comp, fc_on)
 
 % settings and requirements: the same as pole_place.m
 cfg.Ts      = 0.002;                       % [s]     sample time
@@ -115,8 +114,10 @@ nO = size(opts, 1);
 data_sim = fullfile(scripts_dir, '..', 'data', 'sim');     % run files and report
 if ~isfolder(data_sim), mkdir(data_sim); end
 load_system(fullfile(slx_dir, [model_name '.slx']));
+evalc('ptraj = genera_traiettoria(path_name);');   % the path (struct), as traj in setup.m
+assignin('base', 'traj_ref', ptraj.dati);  assignin('base', 'traj', ptraj);
 if path_time
-    t_end = traj_select(-1, traj_id);                % length of the chosen path
+    t_end = ptraj.durata;                          % length of the chosen path
     set_param(model_name, 'StopTime', num2str(t_end));   % for this session only (not saved)
 else
     t_end = str2double(get_param(model_name, 'StopTime'));
@@ -128,8 +129,8 @@ end
 %% 3. Report header
 rep = {};
 rep{end+1} = sprintf('PP_TUNE   %s', datestr(now)); %#ok<TNOW1,DATST>
-rep{end+1} = sprintf('model %s, path traj_id = %d, stop time %.2f s, %d designs = %d simulations (%s)', ...
-                     model_name, traj_id, t_end, nO, nO, combine);
+rep{end+1} = sprintf('model %s, path %s, stop time %.2f s, %d designs = %d simulations (%s)', ...
+                     model_name, path_name, t_end, nO, nO, combine);
 rep{end+1} = '';
 rep{end+1} = 'REQUIREMENTS';
 for j = 1:numel(lim)
@@ -201,7 +202,7 @@ for o = 1:nO
         runs(end+1, :) = {[tag '.mat'], 'PP', label}; %#ok<SAGROW>
         files = {[tag '.mat']};
         [m, sig] = pp_metrics(fullfile(data_sim, [tag '.mat']), t_skip, f_hf);
-        E = pp_laps(sig, traj_id);                    % the same errors per speed level
+        E = pp_laps(sig, ptraj);                    % the same errors per speed level
     catch err
         warning('Run "%s" failed: %s', label, err.message);
         files = {['FAILED: ' err.message]};

@@ -30,7 +30,9 @@ if ~exist('ws_plant', 'var')        % Stribeck speed of the simulated plant (sta
 end
 
 %% 1. Settings (the only lines to change)
-traj_id = 7;                     % path read by the model (traj_select.m), 7 = traj_sequence
+if ~exist('traj_ref', 'var')     % path read by the model: prova_finale, unless setup.m set another one
+    evalc('traj = genera_traiettoria(''prova_finale'');');  traj_ref = traj.dati;
+end
 mode    = 'params';              % 'params' = wn, zeta, ifac below;  'poles' = p_3165, p_3166
 
 % ---- mode 'poles': one set of 3 controller poles per motor [rad/s] ----

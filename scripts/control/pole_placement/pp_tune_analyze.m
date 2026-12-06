@@ -65,10 +65,14 @@ end
 rep_file = find_report(study_file, data_dir);
 rep_dir  = fileparts(rep_file);
 txt = splitlines(fileread(rep_file));
-tok = regexp(strjoin(txt, newline), 'traj_id = (\d+)', 'tokens', 'once');
-traj_id = str2double(tok{1});
+tok = regexp(strjoin(txt, newline), 'path ptraj = (\d+)', 'tokens', 'once');
+if ~isempty(tok), ptraj = str2double(tok{1});                 % old reports: traj_select path
+else
+    tok = regexp(strjoin(txt, newline), 'path (\w+),', 'tokens', 'once');
+    evalc('ptraj = genera_traiettoria(tok{1});');            % path of genera_traiettoria
+end
 D = read_report(txt);
-fprintf('Report %s: %d designs, path traj_id = %d\n', rep_file, numel(D), traj_id);
+fprintf('Report %s: %d designs\n', rep_file, numel(D));
 
 %% 3. Choose the designs
 if isempty(pick)
@@ -87,7 +91,7 @@ for k = 1:numel(D), D(k).file = run_path(D(k).file, rep_dir, data_dir); end
 for k = 1:numel(D)
     if isnan(D(k).all(1)) && ~isempty(D(k).file)
         [m, sig] = pp_metrics(D(k).file, t_skip, f_hf);
-        E = pp_laps(sig, traj_id);
+        E = pp_laps(sig, ptraj);
         D(k).all = [m(5), m(6), m(3), m(4)];   D(k).hf = m(7);
         D(k).lev = [[E.con_rms]; [E.con_max]; [E.tip_rms]; [E.tip_max]].';
     end
@@ -213,7 +217,7 @@ figs = {hE, hM};
 if time_plot
     have = arrayfun(@(d) ~isempty(d.file), D);
     if any(have)
-        plot_runs([{D(have).file}.', {D(have).type}.', {D(have).label}.'], traj_id, t_skip, ...
+        plot_runs([{D(have).file}.', {D(have).type}.', {D(have).label}.'], ptraj, t_skip, ...
                   struct('write', false, 'zoom', time_zoom));
         figs = [figs, {findobj('Type', 'figure', 'Name', 'Errors along the path'), ...
                        findobj('Type', 'figure', 'Name', 'Voltages along the path'), ...

@@ -25,7 +25,7 @@ end
 Ts    = 0.002;          % controller sample time [s] (same as the QUARC models)
 N     = 50;             % prediction horizon [samples]  -> N*Ts = 0.1 s
 Nu    = 20;             % control horizon [moves]; after Nu the input is held constant
-shape = 'square';       % 'triangle' | 'square' | 'circle'
+shape = 'prova_finale'; % path of genera_traiettoria.m (as the other controllers), or 'triangle' | 'square' | 'circle'
 
 topts = struct('center', [l; l], ...   % shapes centred on home (best-conditioned pose)
                'size',   0.09,   ...   % side / diameter [m]

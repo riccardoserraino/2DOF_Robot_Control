@@ -38,7 +38,7 @@ addpath(this, fullfile(this, 'utils'), scripts_dir, slx_dir, fullfile(scripts_di
 
 %% 1. Settings
 model_name = 'Model_pp_obs';             % simulation model in slx/
-traj_id    = 7;                          % path (traj_select.m), 7 = traj_sequence
+path_name  = 'prova_finale';               % path of genera_traiettoria.m
 
 pair   = 'real';                         % 'real' (design B) or 'complex' (design A)
 start  = 'pid';                       % 'manual' = x0 below, 'pid' = poles of pid_tune.m
@@ -116,14 +116,15 @@ P = struct('x0', x0, 'step0', step0, 'lo', lo, 'hi', hi, 'nz', 3 + search_obs, .
            'max_runs', max_runs);
 
 load_system(fullfile(slx_dir, [model_name '.slx']));
-t_end = traj_select(-1, traj_id);
+evalc('traj = genera_traiettoria(path_name);');  t_end = traj.durata;
+assignin('base', 'traj_ref', traj.dati);  assignin('base', 'traj', traj);
 set_param(model_name, 'StopTime', num2str(t_end));          % this session only
 data_sim = fullfile(scripts_dir, '..', 'data', 'sim');
 rep_file = fullfile(data_sim, ['pp_optimize_' datestr(now, 'yyyymmdd_HHMMSS') '.txt']); %#ok<TNOW1,DATST>
 diary(rep_file);
-fprintf('PP_OPTIMIZE %s  pair %s, start %s %s, observer %s, path %d (%.1f s)\n', ...
+fprintf('PP_OPTIMIZE %s  pair %s, start %s %s, observer %s, path %s (%.1f s)\n', ...
         datestr(now), pair, start, mat2str(round(x0, 3)), ...
-        ternary(search_obs, 'searched', 'fixed'), traj_id, t_end); %#ok<TNOW1,DATST>
+        ternary(search_obs, 'searched', 'fixed'), path_name, t_end); %#ok<TNOW1,DATST>
 fprintf('weights: freq [wc Ms PM chat] = %s, traj [tipRMS tipmax conRMS conmax] = %s\n\n', ...
         mat2str(w_freq), mat2str(w_traj));
 

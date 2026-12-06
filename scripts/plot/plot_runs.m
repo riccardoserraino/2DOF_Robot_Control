@@ -31,7 +31,7 @@ function R = plot_runs(runs, traj_id, t_skip, opt)
 % REPORT: data/<sim|lab>/runs_stats_<date>_<time>.txt (folder of the first run), same format
 %   as pp_tune: open it with pp_tune_analyze.m (study_file = its name) to rank the runs.
 
-if nargin < 2 || isempty(traj_id), traj_id = 7; end
+if nargin < 2 || isempty(traj_id), traj_id = genera_traiettoria('prova_finale'); end   % benchmark path
 if nargin < 3 || isempty(t_skip),  t_skip  = 1.5; end
 if nargin < 4, opt = struct(); end
 def = struct('write', true, 'zoom', [], 'Td', 0.001 + 0.0035, 'Ts', 0.002, 'N_pid', 100, 'f_hf', 20, ...
@@ -178,8 +178,8 @@ lab = {'peak voltage [V]', 'phase margin [deg]', 'Ms [-]', 'chatter [V]', 'slowe
 is_min = [false; true; false; false; true; false; true];      % true = value must be ABOVE the limit
 L = {};
 L{end+1} = sprintf('RUNS_STATS   %s', datestr(now)); %#ok<TNOW1,DATST>
-L{end+1} = sprintf('runs saved by run_and_save, path traj_id = %d, analysis after t_skip = %g s, %d runs', ...
-                   traj_id, t_skip, numel(D));
+L{end+1} = sprintf('runs saved by run_and_save, path %s, analysis after t_skip = %g s, %d runs', ...
+                   path_name(traj_id), t_skip, numel(D));
 L{end+1} = sprintf('MODEL from the saved gains, loop with delay Td = %g ms; peak voltage = measured max|u|', 1e3*opt.Td);
 L{end+1} = '';
 L{end+1} = 'REQUIREMENTS';
@@ -367,14 +367,15 @@ function [S, lev_t0] = shape_windows(traj_id)
 % traj_select(-1 - i, id) = [speed, start, end, shape code] of level i (paths with levels).
 names = {'square', 'circle', 'rhombus', 'eight'};          % shape codes of traj_sequence.m
 S = struct('name', {}, 't0', {}, 't1', {});  lev_t0 = [];
-[~, t_lap, ~, ~, t_end, nLev] = traj_select(-1, traj_id);
-if nLev == 0                                                % one shape, one speed
+Lv = traj_levels(traj_id);  nLev = numel(Lv);
+if nLev == 0
+    [~, t_lap, ~, ~, t_end] = traj_select(-1, traj_id);                                                % one shape, one speed
     single = {'square', 'square', 'circle', 'triangle', 'star', 'rhombus', 'sequence', 'eight'};
     S(1) = struct('name', single{min(traj_id, end)}, 't0', t_lap, 't1', t_end);
     return
 end
 for i = 1:nLev
-    [~, t0, t1, code] = traj_select(-1 - i, traj_id);
+    t0 = Lv(i).t0;  t1 = Lv(i).t1;  code = Lv(i).code;
     lev_t0(end+1) = t0; %#ok<AGROW>
     if code >= 1 && code <= numel(names), nm = names{code}; else, nm = 'laps'; end
     if isempty(S) || ~strcmp(S(end).name, nm)
@@ -437,4 +438,9 @@ function p = prctile_(x, q)
 x = sort(x(~isnan(x)));
 if isempty(x), p = 0; return; end
 p = x(max(1, min(numel(x), round(q/100*numel(x)))));
+end
+
+function n = path_name(tr)
+% name of the path: genera_traiettoria struct or traj_id of traj_select
+if isstruct(tr), n = tr.nome; else, n = sprintf('traj_id = %d', tr); end
 end

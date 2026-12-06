@@ -3,7 +3,7 @@ function traj = generate_trajectory(shape, Ts, opts)
 %   traj = generate_trajectory(shape, Ts)
 %   traj = generate_trajectory(shape, Ts, opts)
 %
-%   shape : 'triangle' | 'square' | 'circle'
+%   shape : 'triangle' | 'square' | 'circle', or a path of genera_traiettoria.m (e.g. 'prova_finale')
 %   Ts    : sample time [s] (must be the controller sample time)
 %   opts  : struct, every field optional
 %       center    [2x1] centre of the shape [m]                 default [0.127; 0.127] (home)
@@ -27,6 +27,17 @@ function traj = generate_trajectory(shape, Ts, opts)
 %       shape, Ts, opts
 
 if nargin < 3, opts = struct(); end
+if ~any(strcmp(shape, {'triangle', 'square', 'circle'}))   % path of genera_traiettoria.m (same as the other controllers)
+    evalc('g = genera_traiettoria(shape);');
+    assert(abs(g.Ts - Ts) < 1e-12, 'generate_trajectory: genera_traiettoria uses Ts = %g s', g.Ts);
+    traj.t = g.t(:).';  traj.p = [g.x(:).'; g.y(:).'];  traj.pd = [g.vx(:).'; g.vy(:).'];  traj.pdd = [g.ax(:).'; g.ay(:).'];
+    v = vecnorm(traj.pd);  ok = find(v > 1e-6);  tg = traj.pd ./ max(v, eps);
+    last = ok(1);                                   % where the pen stops: tangent of the last motion
+    for k = 1:numel(v), if v(k) > 1e-6, last = k; else, tg(:,k) = tg(:,last); end, end
+    traj.tg = tg;  traj.nr = [-tg(2,:); tg(1,:)];  traj.seg = zeros(size(traj.t));
+    traj.shape = shape;  traj.Ts = Ts;  traj.opts = opts;  traj.fasi = g.fasi;
+    return
+end
 def = struct('center', [0.127; 0.127], 'size', 0.09, 'T_seg', 4, ...
              'T_circle', 12, 'T_app', 2, 'start', []);
 fn = fieldnames(def);

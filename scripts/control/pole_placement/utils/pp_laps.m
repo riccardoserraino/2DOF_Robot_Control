@@ -1,4 +1,4 @@
-function E = pp_laps(sig, traj_id)
+function E = pp_laps(sig, traj_id)   % traj_id: struct of genera_traiettoria or traj_id
 % PP_LAPS  Tip errors of one run split by SPEED LEVEL of the path (slow, medium, fast laps).
 %
 % HOW TO USE
@@ -22,14 +22,14 @@ function E = pp_laps(sig, traj_id)
 %   consecutive, so the position inside its shape (1, 2, 3, ...) is the speed index.
 
 E = struct('level', {}, 'speeds', {}, 'con_rms', {}, 'con_max', {}, 'tip_rms', {}, 'tip_max', {});
-[~, ~, ~, ~, ~, nLev] = traj_select(-1, traj_id);      % number of levels (0 = one speed)
+Lv = traj_levels(traj_id);  nLev = numel(Lv);           % laps of the path (traj_levels.m)
 if nLev == 0 || isempty(sig.t), return; end
 
 lvl = zeros(size(sig.t));        % speed index of every sample (0 = not in a lap)
 spd = {};                        % speeds of each index, one per shape
 prev = NaN;  j = 0;
 for i = 1:nLev
-    [s, t0, t1, code] = traj_select(-1 - i, traj_id);
+    s = Lv(i).speed;  t0 = Lv(i).t0;  t1 = Lv(i).t1;  code = Lv(i).code;
     if ~isequal(code, prev), j = 1; prev = code; else, j = j + 1; end   % new shape: restart at 1
     lvl(sig.t >= t0 & sig.t < t1) = j;
     if numel(spd) < j, spd{j} = []; end
