@@ -14,7 +14,8 @@
 %       PID: kp_xxxx ki_xxxx kd_xxxx        PP: Kx_xxxx Ki_xxxx A_obs_xxxx B_obs_xxxx
 %       LQG: kfxxxx (Kalman filter: Aa, Ba, Ca, L, Qn, Rn, ...)  klqgxxxx (LQR gain)
 %       MPC: no fixed gains: the MODEL analysis is skipped (NaN), only DATA and TIP KPIs
-%   - the plant parameters k_xxxx_load, tau_xxxx_load (from parameters.m)
+%   (the model k/tau_load, the simulated plant k/tau_plant and the loop delay Td_fric + Ts_ctrl/2
+%    are read from parameters.m, so every run is analysed on the same model)
 %
 % LQG runs (CNC_LQG.slx: Kalman filter [theta, omega, d] + LQR + feedforward) do not need
 % r_xxxx / y_xxxx: if they are missing they are rebuilt from the LQG signals (model
@@ -54,7 +55,8 @@ opt.enc_res   = 360/4096;       % [deg] one encoder count
 opt.k_var     = 0.2;            % robustness check: k*(1 +- k_var)
 opt.tau_var   = [0.021 0.045];  % robustness check: tau range [s]
 opt.Vmax      = 6;              % [V] used if the file has no Vmax
-opt.f_hf   = 10;             % [Hz] 'voltage above f_hf' = noise on u (same as compare_controllers)
+opt.f_hf   = 20;             % [Hz] 'voltage above f_hf' = noise on u (same as compare_controllers)
+opt.P      = model_params(fileparts(mfilename('fullpath')));   % model, plant and delay of parameters.m
 opt.t_skip = 1.5;               % [s] t_hold (1.5) + one full lap (4): see section 5              
                                 % or 1 if [s] initial transient (home -> start of the path)
                                 %     excluded from the tracking/contour errors
@@ -105,6 +107,9 @@ rows_model = {
   'noise',           'Encoder noise on u [V/count]'
   'slow_sigma',      'Slowest CL pole: decay [1/s]'
   'slow_zeta',       'Slowest CL pole: damping [-]'
+  'Ms_plant',        'Ms on the simulated plant (k/tau_plant) [-]'
+  'PM_plant',        'PM on the simulated plant [deg]'
+  'GM_plant',        'GM on the simulated plant [dB]'
 };
 rows_data = {
   'e_max',      'Joint error max [deg]'
@@ -206,13 +211,14 @@ function m = model_kpi(S, type, mot, opt)
 % the controller Cfb (u = -Cfb*y, reference and feedforward set to zero).
 if strcmpi(type, 'MPC')    % no fixed LTI controller: no loop analysis
     m = struct('L', [], 'w', [], 'Lw', [], 'Sw', [], 'Tw', [], 'cl_poles', [], 'bundle', {{}});
-    for n = {'Ms','GM_from_Ms','PM_from_Ms','GM','PM','wc','delay_margin_ms','noise','slow_sigma','slow_zeta','Ms_worst'}
+    for n = {'Ms','GM_from_Ms','PM_from_Ms','GM','PM','wc','delay_margin_ms','noise','slow_sigma','slow_zeta','Ms_worst','Ms_plant','PM_plant','GM_plant'}
         k.(n{1}) = NaN;
     end
     m.lqg = lqg_kpi(S, type, mot, opt);  m.kpi = k;
     return
 end
-G   = plant_ss(S.(['k_' mot '_load']), S.(['tau_' mot '_load']));
+P   = opt.P.(['m' mot]);
+G   = plant_ss(P.k, P.tau, P.T);      % identified model with the loop delay
 Cfb = feedback_controller(S, type, mot, opt);
 
 L  = Cfb*G;
@@ -252,7 +258,7 @@ m.bundle = {};
 Ms_all = k.Ms;
 for a = [1 - opt.k_var, 1 + opt.k_var]
     for tau = opt.tau_var
-        Gb = plant_ss(a*S.(['k_' mot '_load']), tau);
+        Gb = plant_ss(a*P.k, tau, P.T);
         Lb = Cfb*Gb;
         m.bundle{end+1} = squeeze(freqresp(Lb, m.w));
         if isstable(feedback(Gb, Cfb)), Ms_all(end+1) = getPeakGain(feedback(1, Lb));
@@ -261,12 +267,28 @@ for a = [1 - opt.k_var, 1 + opt.k_var]
     end
 end
 k.Ms_worst = max(Ms_all);
+
+% same controller on the simulated plant (linear part of the friction model, same delay)
+Lp = Cfb*plant_ss(P.k_plant, P.tau_plant, P.T);
+k.Ms_plant = getPeakGain(feedback(1, Lp));
+amp = allmargin(Lp);  upp = amp.GainMargin > 1 & amp.GMFrequency > 1e-3*Wcp;
+k.PM_plant = min(amp.PhaseMargin(amp.PMFrequency > 1e-3*Wcp));
+if any(upp), k.GM_plant = 20*log10(min(amp.GainMargin(upp))); else, k.GM_plant = Inf; end
 m.kpi = k;
 end
 
-function G = plant_ss(k, tau)
+function G = plant_ss(k, tau, T)
+% with the loop delay T as a 3rd order Pade approximation (poles and margins need a rational G)
 % V -> measured angle [deg, encoder sign]: G = k*(-180/pi) / (s (tau s + 1))
-G = ss(tf(k*(-180/pi), [tau 1 0]));
+G = ss(tf(k*(-180/pi), [tau 1 0]) * pade(tf(1, 'InputDelay', T), 3));
+end
+
+function P = model_params(here)
+% k/tau_load (model), k/tau_plant (simulated plant) and loop delay from parameters.m
+run(fullfile(here, '..', 'parameters.m'));
+T = Td_fric + Ts_ctrl/2;
+P.m3165 = struct('k', k_3165_load, 'tau', tau_3165_load, 'k_plant', k_3165_fric, 'tau_plant', tau_3165_fric, 'T', T);
+P.m3166 = struct('k', k_3166_load, 'tau', tau_3166_load, 'k_plant', k_3166_fric, 'tau_plant', tau_3166_fric, 'T', T);
 end
 
 function Cfb = feedback_controller(S, type, mot, opt)
