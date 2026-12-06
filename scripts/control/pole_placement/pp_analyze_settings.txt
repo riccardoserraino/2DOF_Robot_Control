@@ -1,0 +1,185 @@
+==============================================================================
+ PP_TUNE_ANALYZE SETTINGS - one block per tuning step (simulation and robot)
+==============================================================================
+ Paste the block into pp_tune_analyze.m, section 1, and run it. The script writes
+ <report folder>/analysis_<report name>/ : analysis.txt (tables + ranking) and the figures.
+ Keep the report names as below: the LaTeX report reads these folders.
+
+ Common lines (all blocks):
+time_zoom  = [];     % only where written below (voltage zoom for ringing)
+t_skip     = 0;      % same as pp_tune / plot_runs(runs, 7, 0)
+f_hf       = 20;     % [Hz] measured chatter = RMS of u above 20 Hz
+
+ What to read for every step (always the same 3 things):
+   1. figure Margins / Errors   -> the TREND (what the knob does)
+   2. analysis.txt, table "CONTOUR RMS BY SPEED LEVEL" -> slow laps (friction) vs fast
+      laps (lag): each knob moves mainly one of them
+   3. analysis.txt, "RANKING" -> best frequency domain (margins), best time domain
+      (errors), compromise; "NOT met" marks the designs outside the requirements
+
+
+==============================================================================
+ PART A - SIMULATION (data/sim)
+==============================================================================
+
+---- STEP 1  observer speed ------------------------------------------------
+study_file = 'pp_tune_obs.txt';
+pick       = [];            % all 11 factors (2 ... 6)
+x_param    = 'obs';
+time_zoom  = [];
+time_plot  = false;
+ Figure for the report: Margins.png
+ Finding: faster observer -> PM up, error down, but chatter and wc up linearly;
+          chatter 0.25 V and wc 40 rad/s are reached at ~200 rad/s (factor ~2.75)
+          -> observer fixed at 200 rad/s from step 2 on.
+
+ + VOLTAGES of step 1 (what the observer does to the voltage), 3 designs only, with
+   plot_runs directly (pp_tune_analyze would overwrite Margins.png with 3 points):
+   factor 2 (147 rad/s), 2.75 (202 rad/s, chosen), 6 (440 rad/s)
+runs = {
+  'Model_pp_obs_20261201_164103_7.mat',  'PP',  'obs 147 rad/s (x2)'
+  'Model_pp_obs_20261201_164126_7.mat',  'PP',  'obs 202 rad/s (x2.75)'
+  'Model_pp_obs_20261201_164256_7.mat',  'PP',  'obs 440 rad/s (x6)'
+};
+plot_runs(runs, 7, 0, struct('write', false, 'zoom', 'auto'));
+out = fullfile('data', 'sim', 'analysis_pp_tune_obs');      % from the repository root
+exportgraphics(findobj('Type', 'figure', 'Name', 'Voltages zoom'), fullfile(out, 'Voltages_zoom.png'), 'Resolution', 130);
+exportgraphics(findobj('Type', 'figure', 'Name', 'Voltages along the path'), fullfile(out, 'Voltages_along_the_path.png'), 'Resolution', 130);
+ Figure for the report: Voltages_zoom.png
+ Read: in simulation the voltage noise grows with the observer speed (report HF
+ 0.053 -> 0.065 -> 0.136 V) but stays small: the simulation does not show the
+ ringing seen on the robot at 234 rad/s (it is a robot effect: real delay, real
+ quantization). Step 1 on the robot (R02 vs R03) is the figure that shows it.
+
+---- STEP 2  bandwidth wn --------------------------------------------------
+study_file = 'pp_tune_wn.txt';
+pick       = [];            % wn 25 ... 33
+x_param    = 'wn';
+time_zoom  = [];
+time_plot  = false;
+ Figures: Errors.png, Margins.png
+ Finding: error -23 % from wn 25 to 33, PM -1.2 deg per rad/s; wc = 40 at wn 28
+          -> bandwidth fixed at wc ~ 40 rad/s.
+
+---- STEP 3  damping zeta (same wc) ----------------------------------------
+study_file = 'pp_tune_zeta.txt';
+pick       = [];            % zeta 1.1 ... 1.7
+x_param    = 'zeta';
+time_zoom  = [];
+time_plot  = false;
+ Figures: Errors.png, Margins.png
+ Finding: fast laps flat (same wc), PM 53.6 -> 62.8, slow laps +21 %
+          -> zeta 1.5 = smallest with PM >= 60.
+
+---- STEP 4  integral ifac (same wc) ---------------------------------------
+study_file = 'pp_tune_ifac.txt';
+pick       = [];            % ifac 0.10 ... 0.50
+x_param    = 'ifac';
+time_zoom  = [];
+time_plot  = false;
+ Figures: Errors.png, Margins.png
+ Finding: slow laps -23 %, PM 65.8 -> 56.2; ifac 0.25 = largest with PM >= 60,
+          ifac 0.15 = robust alternative (PM 63.7).
+
+---- STEP 5  feedforward on B0 ---------------------------------------------
+study_file = 'pp_tune_ff.txt';
+pick       = [1 2 3 4 8 12];  % lead 0/2.5/4.5/6 ms at scale 0.5, then scale 0.75/1 at 6 ms
+x_param    = 'design';
+time_plot  = false;
+ Figure: Errors.png
+ Finding: lead lowers mid/fast laps (best 6 ms, contour RMS -13 %, max -21 %);
+          ff_scale lowers slow laps but raises fast laps and the maxima.
+
+---- STEP 6  final choice: S1 B0, S2 I0.15, S3 I0.30 (lead 6 ms, scale 0.5) -
+study_file = 'pp_tune_final.txt';
+pick       = [1 2 3];
+x_param    = 'design';
+time_plot  = true;          % 3 designs: the plots along the path are light
+time_zoom  = 'auto';        % + voltages zoom: does the friction FF (scale) add noise?
+ Figures: Errors.png, Errors_along_the_path.png (Voltages_zoom.png: check only)
+ Finding (same feedforward for the three):
+   S3 PM 59.4 (NOT met) and only -2 % contour RMS vs S1 -> rejected (rule: > 5 %)
+   S2 +3.2 deg PM, Ms 1.48, but +8 % contour RMS, +15 % contour max vs S1:
+   with ifac 0.15 the friction left over is removed more slowly (slow laps +9 %).
+
+---- STEP 6b  feedforward re-tuned on S2 -----------------------------------
+study_file = 'pp_tune_ff2.txt';
+pick       = [];            % lead 4.5/6/7.5 ms x scale 0.5/0.75
+x_param    = 'design';
+time_plot  = false;
+ Figure: Errors.png
+ Finding: with the slower integral of S2 more friction compensation pays off:
+   L7.5 s0.75 -> contour RMS 0.299 (-10 % vs S2 with L6 s0.5), slow laps -37 %,
+   fast laps +6 %, contour max 3.32 mm.
+   CHOSEN FINAL DESIGN: S2 = wn 30.6, zeta 1.5, ifac 0.15, observer 200 rad/s,
+   ff_lead_model = 0.0075, ff_scale = 0.75   (PM 63.7, Ms 1.48, wc 39.3-40.0)
+   For the report, compare fairly with S1 at ITS best feedforward (pp_tune_ff #8,
+   L6 s0.75: contour RMS 0.279, max 3.09, tracking 0.514): S2 pays ~7 % of contour
+   error and ~10 % of tracking error for +3.2 deg of PM and lower Ms. This is the
+   trade-off to state: on the robot, where the model is less exact, margin is worth
+   more than a few % of simulated error.
+
+
+==============================================================================
+ PART B - ROBOT (data/lab) - the same analyses on the robot runs
+==============================================================================
+ For each block: (1) paste the runs into plot_runs (scripts/plot) with the real file
+ names; it writes data/lab/runs_stats_<date>_<time>.txt and prints its name;
+ (2) paste the block into pp_tune_analyze.m with study_file = that name; run it;
+ (3) copy the figure to scripts/control/pole_placement/docs/fig/ with the given name.
+ Run list and pole_place settings: pp_robot_runs.txt.
+
+ ONE CHANCE ONLY - during the session, after EVERY run:
+   [ ] the .mat file is in data/lab (note its name in pp_robot_runs.txt)
+   [ ] plot_runs({'<file>', 'PP', 'check'}, 7, 0, struct('write', false)) shows a
+       complete run (no missing laps, no saturation on the whole run)
+   [ ] if a run is wrong (cable, stop, wrong setting): repeat it with a spare run
+   The analysis below can be done at home: only the .mat files are needed.
+
+---- ROBOT STEP 1  observer (ringing) ---------------------------------------
+ runs: R02 (200 rad/s), R03 (250 rad/s)
+study_file = 'runs_stats_<...>.txt';
+pick       = [];
+x_param    = 'pobs';
+time_plot  = true;
+time_zoom  = 'auto';        % 1.5 s of the fastest laps, every sample
+ Figures: Voltages_zoom.png              -> docs/fig/robot_obs_voltages.png
+          Voltages_along_the_path.png    -> docs/fig/robot_obs_voltages_run.png
+ Read: in the zoom, ringing = a regular oscillation; count its period: 25-40 Hz =
+ observer (expected in R03), 5-7 Hz = margin, 1-3 Hz = integral. The HF value in the
+ legend (RMS above 20 Hz) gives the number for the table. If the ringing is at the
+ reversals of the slow laps instead, use time_zoom = [t0 t1] around one of them
+ (read t0 from Voltages_along_the_path).
+
+---- ROBOT STEPS 2-4  feedback trends ---------------------------------------
+ runs: R04 wn25, R02 B0, R05 wn31, R06 z1.1, R07 z1.7, R08 i0.15
+study_file = 'runs_stats_<...>.txt';
+pick       = [];
+x_param    = 'design';
+time_plot  = false;
+ Figure: Errors.png -> docs/fig/robot_steps_errors.png
+ Read: same trends as in simulation? (wn: all laps; zeta and ifac: slow laps)
+
+---- ROBOT STEP 5-6  feedforward and final design ---------------------------
+ runs: R02 B0 old FF, R09 B0 + FF*, R10 S2 + FF*, R11 S2 L7.5 s0.5, R12 S2 L4.5 s0.75
+study_file = 'runs_stats_<...>.txt';
+pick       = [];
+x_param    = 'design';
+time_plot  = false;
+ Figure: Errors.png -> docs/fig/robot_ff_errors.png
+ Read: R02 -> R09 = gain of the feedforward (same feedback);
+       R09 -> R10 = S1 vs S2 with the same feedforward (margin vs error);
+       R10 vs R11 = friction scale; R10 vs R12 = lead (real delay).
+
+---- ROBOT FINAL  PID vs PP --------------------------------------------------
+ runs: R01 PID, R10 S2 + FF* (final), R09 S1 + FF*, R13 S2 + FF* repeated
+study_file = 'runs_stats_<...>.txt';
+pick       = [];
+x_param    = 'design';
+time_plot  = true;
+time_zoom  = 'auto';        % voltages PID vs PP: noise of the final design
+ extra figure: Voltages_zoom.png -> docs/fig/robot_final_voltages.png
+ Figures: Errors_along_the_path.png -> docs/fig/robot_final_errors.png
+ Read: RANKING (best time domain, best frequency domain) and the table per shape;
+       R10 vs R13 = drift of the machine (differences smaller than this are noise).
+ FF* = ff_lead_model 0.0075, ff_scale 0.75

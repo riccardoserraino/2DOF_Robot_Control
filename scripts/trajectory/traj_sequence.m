@@ -13,7 +13,7 @@ function [x, y, vx, vy, ax, ay] = traj_sequence(t)
 % Outputs: position [m], velocity [m/s], acceleration [m/s^2] of the tip.
 %
 % SPEEDS: 1 = lap of T0 seconds. The other values come from check_trajectory.m run on the
-% single file of each shape (square_single, circle_single, rhombus_single) at speed 1:
+% single file of each shape (square_single, circle_single, rhombus_single, eight_single) at speed 1:
 % it prints the speed for each target voltage. Default: 1, about 3 V, about 6 V
 % (saturation) of feedforward, with the same sizes as the single files.
 %
@@ -23,13 +23,19 @@ function [x, y, vx, vy, ax, ay] = traj_sequence(t)
 %   t = -1 - i : level i: x = speed, y = start time [s], vx = end time [s], vy = shape code
 
 %% Settings (change here)
-order = [2, 1, 3];                 % shapes in sequence: 1 = square, 2 = circle, 3 = rhombus
+order = [2, 1, 3, 4];              % shapes in sequence: 1 = square, 2 = circle, 3 = rhombus,
+                                   % 4 = eight (last: the first 3 shapes keep the same times)
 
 % speed levels, one ROW per shape code (same number of levels on every row)
 speeds = [1, 3.97, 6.64;           % 1 square : 4 s lap, ~3 V, ~6 V (saturation)
           1, 4.18, 6.91;           % 2 circle
-          1, 5.23, 8.55];          % 3 rhombus
-T0     = [4; 4; 4];                % [s] lap time at speed 1 of each shape (same rows)
+          1, 5.23, 8.55;           % 3 rhombus
+          1, 2.90, 5.21];          % 4 eight (horizontal): 3 V and 7 V on motor 3165 with the
+                                   %   REAL motor (k_plant + static friction); with *_load they
+                                   %   would be 2.55 (3 V), 4.31 (6 V). The real motor needs
+                                   %   ~15 % less voltage than *_load: 7 V of the real motor =
+                                   %   really in saturation on the CNC (3166 reaches 4.4 V)
+T0     = [4; 4; 4; 4];             % [s] lap time at speed 1 of each shape (same rows)
 laps_per_level = 2;                % laps at each speed
 
 % geometry (keep it equal to the single files, so their speeds stay valid)
@@ -40,6 +46,9 @@ D     = 0.085;                     % [m] circle diameter
 th0   = 5*pi/4;                    % [rad] start point on the circle (bottom-left)
 dx    = 0.085;                     % [m] rhombus horizontal diagonal
 dy    = 0.060;                     % [m] rhombus vertical diagonal
+Ax    = 0.042;                     % [m] eight: half width (along x)
+Ay    = 0.030;                     % [m] eight: height of each lobe (along y)
+rot   = 0;                         % [deg] eight: 0 = horizontal (27 = equal motor voltages)
 ccw   = true;                      % true = counter-clockwise
 
 % timing
@@ -60,6 +69,8 @@ hx = dx/2;  hy = dy/2;
 G.Wrh = [c(1)-hx, c(1),    c(1)+hx, c(1),    c(1)-hx;      % rhombus: left, bottom,
          c(2),    c(2)-hy, c(2),    c(2)+hy, c(2)   ];     %          right, top, left
 if ~ccw, G.Wsq = fliplr(G.Wsq);  G.Wrh = fliplr(G.Wrh); end
+G.Ax = Ax;  G.Ay = Ay;                                      % eight: c + R*[Ax sin th; Ay sin 2th]
+G.R  = [cosd(rot), -sind(rot); sind(rot), cosd(rot)];
 
 %% Timing of every level and of every move between shapes
 nS = numel(order);  nL = size(speeds, 2);  nLev = nS*nL;
@@ -123,6 +134,8 @@ if id == 2
     P = G.c + G.r*[cos(G.th0); sin(G.th0)];
 elseif id == 3
     P = G.Wrh(:, 1);
+elseif id == 4
+    P = G.c;                                 % eight: the crossing point at the centre
 else
     P = G.Wsq(:, 1);
 end
@@ -144,6 +157,19 @@ if id == 2                                   % circle: the angle follows a quint
              -sin(th)*dth^2 + cos(th)*ddth];
 elseif id == 3
     [p, v, a] = polygon_lap(G.Wrh, tl, T);   % rhombus
+elseif id == 4                               % eight: the parameter follows a quintic over the lap
+    f     = tl/T;
+    sig   = 10*f^3 - 15*f^4 + 6*f^5;
+    dsig  = (30*f^2 - 60*f^3 + 30*f^4)/T;
+    ddsig = (60*f - 180*f^2 + 120*f^3)/T^2;
+    th   = G.dirn*2*pi*sig;
+    dth  = G.dirn*2*pi*dsig;
+    ddth = G.dirn*2*pi*ddsig;
+    dp   = [G.Ax*cos(th);  2*G.Ay*cos(2*th)];     % dp/dth
+    d2p  = [-G.Ax*sin(th); -4*G.Ay*sin(2*th)];    % d2p/dth2
+    p = G.c + G.R*[G.Ax*sin(th); G.Ay*sin(2*th)];
+    v = G.R*dp*dth;
+    a = G.R*(d2p*dth^2 + dp*ddth);
 else
     [p, v, a] = polygon_lap(G.Wsq, tl, T);   % square
 end

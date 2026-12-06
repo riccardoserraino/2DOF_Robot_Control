@@ -19,8 +19,9 @@ switch id
     case 5, [x, y, vx, vy, ax, ay] = star_single(t);        % star, one speed
     case 6, [x, y, vx, vy, ax, ay] = rhombus_single(t);     % rhombus, one speed
     case 7, [x, y, vx, vy, ax, ay] = traj_sequence(t);      % benchmark: circle, square,
-                                                             % rhombus at 3 speeds each
-    case 8, [x, y, vx, vy, ax, ay] = kf_data_collection(t); % data for the Kalman filter (LQG),
+                                                             % rhombus, eight at 3 speeds each
+    case 8, [x, y, vx, vy, ax, ay] = eight_single(t);       % figure eight, one speed
+    case 9, [x, y, vx, vy, ax, ay] = kf_data_collection(t); % data for the Kalman filter (LQG),
                                                              % 121.7 s, both motors
     otherwise                                                % unknown id: stay at home
         x = 0.127;  y = 0.127;  vx = 0;  vy = 0;  ax = 0;  ay = 0;

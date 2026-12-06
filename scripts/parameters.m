@@ -82,3 +82,12 @@ if ~exist('fc_on', 'var'),      fc_on      = 0; end   % friction compensator (se
 if ~exist('d_amp_3165', 'var'), d_amp_3165 = 0; end   % input disturbance on motor 3165 [V] (0 = none)
 if ~exist('d_amp_3166', 'var'), d_amp_3166 = 0; end   % input disturbance on motor 3166 [V]
 if ~exist('d_time', 'var'),     d_time     = 5; end   % time of the disturbance step [s]
+
+%% 9. Pole placement models of origin/riky (Model_pp_obs, CNC_pp_obs) - to remove when the
+% friction compensator is the same for every controller
+% Stribeck of the simulated plant: friction = [Vc + (Vs - Vc) exp(-(w/ws)^2)] tanh(w/w_eps)
+ws_plant = 0.05;                                   % [rad/s] Stribeck speed
+if use_real_plant, Vs_3165 = 0.34; Vs_3166 = 0.34; else, Vs_3165 = 0; Vs_3166 = 0; end
+% friction feedforward of the PP: u_ff = ff_scale*[Vc + (Vs - Vc) exp(-(w/ws)^2)]*tanh(w/w_eps)
+ff_scale = 0.5;        % [-] 0 = off, 1 = full identified friction
+ff_lead  = 0.004;      % [s] reference speed taken ahead

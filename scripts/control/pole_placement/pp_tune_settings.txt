@@ -1,0 +1,260 @@
+==============================================================================
+ PP_TUNE SETTINGS - simulation of the 4 tuning steps (copy and paste)
+==============================================================================
+ STEPS 1-4 ARE ALREADY DONE: do NOT run pp_tune again. Their runs (.mat) and reports
+ (pp_tune_obs/wn/zeta/ifac.txt) are valid: they used the old feedforward (no lead,
+ ff_scale 0.5), which is exactly the changed model with ff_lead_model = 0, ff_scale 0.5.
+ Only redraw the figures: delete the folders data/sim/analysis_pp_tune_*, then for each
+ step paste block B into pp_tune_analyze.m and run it.
+ Block A is kept to repeat a step if ever needed.
+
+ Step 5 (feedforward) is new: paste block A and run pp_tune, RENAME the new report
+ data/sim/pp_tune_<date>_<time>.txt to pp_tune_ff.txt, then paste block B and run
+ pp_tune_analyze.
+
+ The feedforward change is OFF with
+     ff_lead_model_list = [0];   ff_scale_list = [];     (ff_scale of parameters.m)
+
+ FIRST, ONCE: save Model_pp_obs, then run tools/make_fflead_models.m. It saves a backup
+ slx/Model_pp_obs_before_fflead.slx and adds the lead block directly in slx/Model_pp_obs.slx.
+ With ff_lead_model = 0 the model is exactly the old one, so steps 1-4 give the same
+ results as before. (slx/Model_pp_obs_fflead.slx and CNC_pp_obs_fflead.slx of the earlier
+ version of the script are no longer used: they can be deleted.)
+
+ Lines that NEVER change (check once in pp_tune.m):
+   model_name = 'Model_pp_obs';   traj_id = 7;   path_time = true;
+   t_skip = 0;   f_hf = 20;
+   cfg.obs_max = [1; 1]/cfg.Ts;   cfg.Td = 0.5*cfg.Ts + 0.0035;
+   lim = [6; 60; 1.6; 0.25; 0; 40; 6];
+
+
+------------------------------------------------------------------------------
+ PHASE 1 - OBSERVER SPEED  (11 designs)          report name: pp_tune_obs.txt
+------------------------------------------------------------------------------
+ A) pp_tune.m
+combine   = 'grid';
+wc_target = 40;
+wn_list   = [28];
+zeta_list = [1.5];
+ifac_list = [0.25];
+obs_list  = [2 2; 2.5 2.5; 2.75 2.75; 3 3; 3.25 3.25; 3.5 3.5; 4 4; 4.5 4.5; 5 5; 5.5 5.5; 6 6];
+obs_pole_list = [];
+ff_lead_model_list = [0];
+ff_scale_list      = [];
+
+ B) pp_tune_analyze.m
+study_file = 'pp_tune_obs.txt';
+pick       = [];
+x_param    = 'obs';
+time_plot  = false;
+t_skip     = 0;
+f_hf       = 20;
+
+ Expected: PM 59.2 -> 63.4, chatter 0.169 -> 0.575, wc 34.2 -> 52.5 rad/s.
+ Report figure: Margins.png
+
+
+------------------------------------------------------------------------------
+ STEP 2 - BANDWIDTH wn  (9 designs)              report name: pp_tune_wn.txt
+------------------------------------------------------------------------------
+ A) pp_tune.m
+combine   = 'grid';
+wc_target = 40;
+wn_list   = [25 26 27 28 29 30 31 32 33];
+zeta_list = [1.5];
+ifac_list = [0.25];
+obs_list  = [];
+obs_pole_list = [200 200];
+ff_lead_model_list = [0];
+ff_scale_list      = [];
+
+ B) pp_tune_analyze.m
+study_file = 'pp_tune_wn.txt';
+pick       = [];
+x_param    = 'wn';
+time_plot  = false;
+t_skip     = 0;
+f_hf       = 20;
+
+ Expected: wc 40 at wn 28, PM 64.2 -> 54.9, contour RMS 0.389 -> 0.300 mm.
+ Report figures: Errors.png, Margins.png
+
+
+------------------------------------------------------------------------------
+ STEP 3 - DAMPING zeta at wc ~ 40  (11 pairs)    report name: pp_tune_zeta.txt
+------------------------------------------------------------------------------
+ A) pp_tune.m
+combine   = 'pairs';
+wc_target = 40;
+wn_list   = [33.5 32.0 30.6 29.9 29.5  29.2 28.8  28.5 27.9 26.7 25.5];
+zeta_list = [1.1  1.2  1.3  1.35 1.375 1.4  1.425 1.45 1.5  1.6  1.7 ];
+ifac_list = [0.25];
+obs_list  = [];
+obs_pole_list = [200 200];
+ff_lead_model_list = [0];
+ff_scale_list      = [];
+   (wn_list = [] gives the same wn, solved by pp_tune for wc = wc_target)
+
+ B) pp_tune_analyze.m
+study_file = 'pp_tune_zeta.txt';
+pick       = [];
+x_param    = 'zeta';
+time_plot  = false;
+t_skip     = 0;
+f_hf       = 20;
+
+ Expected: PM 53.6 -> 62.8, fast laps ~0.90 mm everywhere, slow laps 0.214 -> 0.260 mm.
+ Report figures: Errors.png, Margins.png
+
+
+------------------------------------------------------------------------------
+ STEP 4 - INTEGRAL ifac at wc ~ 40  (8 pairs)    report name: pp_tune_ifac.txt
+------------------------------------------------------------------------------
+ A) pp_tune.m
+combine   = 'pairs';
+wc_target = 40;
+wn_list   = [32.2 30.6 29.2 27.9 26.7 25.7 24.8 23.2];
+zeta_list = [1.5];
+ifac_list = [0.10 0.15 0.20 0.25 0.30 0.35 0.40 0.50];
+obs_list  = [];
+obs_pole_list = [200 200];
+ff_lead_model_list = [0];
+ff_scale_list      = [];
+
+ B) pp_tune_analyze.m
+study_file = 'pp_tune_ifac.txt';
+pick       = [];
+x_param    = 'ifac';
+time_plot  = false;
+t_skip     = 0;
+f_hf       = 20;
+
+ Expected: PM 65.8 -> 56.2, slow laps 0.291 -> 0.225 mm, best compromise = ifac 0.25.
+ Report figures: Errors.png, Margins.png
+
+
+------------------------------------------------------------------------------
+ STEP 5 - FEEDFORWARD on B0  (12 designs)        report name: pp_tune_ff.txt
+------------------------------------------------------------------------------
+ The feedback stays B0: the requirement lines are the same for all 12 designs (the
+ feedforward is outside the loop); only the errors change.
+ A) pp_tune.m
+combine   = 'grid';
+wc_target = 40;
+wn_list   = [27.9];
+zeta_list = [1.5];
+ifac_list = [0.25];
+obs_list  = [];
+obs_pole_list = [200 200];
+ff_lead_model_list = [0 0.0025 0.0045 0.006];   % [s] model FF lead
+ff_scale_list      = [0.5 0.75 1.0];            % [-] friction compensation
+
+ B) pp_tune_analyze.m
+study_file = 'pp_tune_ff.txt';   % rename the report first
+pick       = [];
+x_param    = 'design';
+time_plot  = false;
+t_skip     = 0;
+f_hf       = 20;
+
+ RESULT (pp_tune_ff.txt; PM 60.5, Ms 1.50, wc 39.3-40.0 for all 12: FF is outside the loop)
+   #   lead  scale | con RMS  con max  tip RMS  tip max | con RMS slow / mid / fast
+   01  0     0.5   |  0.353    3.39     0.612    5.41   |  0.245 / 0.307 / 0.912   old FF
+   03  4.5   0.5   |  0.311    2.89     0.538    4.14   |  0.245 / 0.220 / 0.771
+   04  6     0.5   |  0.306    2.69     0.533    4.22   |  0.245 / 0.205 / 0.756   CHOSEN
+   07  4.5   0.75  |  0.287    3.11     0.519    4.35   |  0.155 / 0.181 / 0.834
+   08  6     0.75  |  0.279    3.09     0.514    4.44   |  0.157 / 0.162 / 0.813   best RMS
+   12  6     1.0   |  0.282    3.21     0.537    4.71   |  0.096 / 0.184 / 0.868
+ - lead: every ms helps the mid and fast laps, slow laps unchanged; 6 ms > Td = 4.5 ms
+   because the inertia term tau*ddphi is not taken ahead (the extra lead makes up for it).
+ - ff_scale: more friction compensation removes the reversal error of the slow laps
+   (-37 % at 0.75, -61 % at 1.0) but RAISES the fast-lap error and the maxima: at speed the
+   friction step comes at the wrong instant (reference reversal != actual reversal) and
+   becomes a disturbance, larger when the step is larger.
+ - Chosen #4 (lead 6 ms, ff_scale 0.5): lowest contour max (2.69 mm, -21 %), lowest fast-lap
+   error, RMS -13 % contour / -13 % tracking, and the friction compensation already
+   validated on the robot (0.5): no risk of over-compensation. #8 has 9 % less RMS but
+   15 % more contour max and depends on a friction model that is less sure on the robot.
+
+
+------------------------------------------------------------------------------
+ STEP 6 - FINAL CHOICE: 3 setups with the chosen feedforward (3 pairs)
+                                                  report name: pp_tune_final.txt
+------------------------------------------------------------------------------
+ The same feedforward (lead 6 ms, ff_scale 0.5) on three feedback designs at wc ~ 40:
+   S1  B0     wn 27.9  ifac 0.25   PM 60.5   limits met exactly (result of steps 1-4)
+   S2  I0.15  wn 30.6  ifac 0.15   PM 63.7   more margin, slower integral (candidate)
+   S3  I0.30  wn 26.7  ifac 0.30   PM 59.4   0.6 deg BELOW the limit, faster integral
+ Question: with the feedforward doing the tracking, is it better to spend the design
+ freedom on margin (S2) or on friction rejection (S3)?
+ A) pp_tune.m
+combine   = 'pairs';
+wc_target = 40;
+wn_list   = [27.9 30.6 26.7];
+zeta_list = [1.5];
+ifac_list = [0.25 0.15 0.30];
+obs_list  = [];
+obs_pole_list = [200 200];
+ff_lead_model_list = [0.006];
+ff_scale_list      = [0.5];
+   then rename the report to pp_tune_final.txt
+
+ B) pp_tune_analyze.m
+study_file = 'pp_tune_final.txt';
+pick       = [];
+x_param    = 'design';
+time_plot  = true;     % 3 designs: the time plots are light
+t_skip     = 0;
+f_hf       = 20;
+ Report figures: Errors.png, Errors_along_the_path.png
+
+ How to choose (written in the report, section "Step 6"):
+   1. requirements: S3 is 0.6 deg below PM 60 -> accepted only if it is clearly better
+      (more than ~5 % on contour RMS AND max); otherwise the margin is worth more.
+   2. contour RMS and max of the whole run, then slow laps (friction) and fast laps (lag)
+   3. robustness: PM and Ms (the robot model is less accurate than the simulation)
+   Expected: S2 has the most margin and, with the feedforward, almost the same error:
+   the feedforward removes the lag that needed bandwidth, so the slower integral costs
+   only the slow laps.
+
+
+------------------------------------------------------------------------------
+ STEP 6b - FEEDFORWARD CHECK on the chosen setup S2  (6 designs)
+                                                  report name: pp_tune_ff_s2.txt
+------------------------------------------------------------------------------
+ Step 5 tuned the feedforward on B0. The best LEAD depends on the plant (delay + inertia
+ term), so it should not move; the best FRICTION SCALE depends on how fast the integral
+ removes the friction left over, and S2 has a slower integral (ifac 0.15): here more
+ friction compensation may pay off. Only the values around the step-5 optimum:
+ A) pp_tune.m
+combine   = 'grid';
+wc_target = 40;
+wn_list   = [30.6];
+zeta_list = [1.5];
+ifac_list = [0.15];
+obs_list  = [];
+obs_pole_list = [200 200];
+ff_lead_model_list = [0.0045 0.006 0.0075];
+ff_scale_list      = [0.5 0.75];
+   then rename the report to pp_tune_ff_s2.txt
+
+ B) pp_tune_analyze.m
+study_file = 'pp_tune_ff2.txt';
+pick       = [];
+x_param    = 'design';
+time_plot  = false;
+t_skip     = 0;
+f_hf       = 20;
+ Same rule as step 5: lead with the lowest fast-lap contour RMS; ff_scale 0.75 only if
+ it lowers the slow laps without raising the fast laps and the contour max.
+ If the best stays lead 6 ms / scale 0.5, the step-5 choice holds for S2 as well.
+
+
+------------------------------------------------------------------------------
+ RESULT
+------------------------------------------------------------------------------
+ B0    = wn 27.9, zeta 1.5, ifac 0.25, observer 200 rad/s   PM 60.5, Ms 1.50, wc 39.3-39.9
+ I0.15 = wn 30.6, zeta 1.5, ifac 0.15, observer 200 rad/s   PM 63.7, Ms 1.48, wc 39.3-39.9
+ feedforward (step 5): ff_lead_model = 0.006, ff_scale = 0.5 (same PM, Ms, wc)
+ final design = the one chosen in step 6
+ Robot runs: pp_robot_runs.txt

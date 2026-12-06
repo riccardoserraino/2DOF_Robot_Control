@@ -1,11 +1,11 @@
 function [x, y, vx, vy, ax, ay] = kf_data_collection(t)
-%KF_DATA_COLLECTION  (traj_id = 8 in traj_select) Traiettoria del punto C per raccogliere i dati del KF con ENTRAMBI i motori.
+%KF_DATA_COLLECTION  (traj_id = 9 in traj_select) Traiettoria del punto C per raccogliere i dati del KF con ENTRAMBI i motori.
 %   [x, y, vx, vy, ax, ay] = kf_data_collection(t)      (ex traj_raccolta_dati)
 %   t                tempo [s] (dal blocco Clock)
 %   x, y             posizione del punto C [m]
 %   vx, vy, ax, ay   velocita' [m/s] e accelerazione [m/s^2], da dare al blocco IK
 %
-%   Si usa da Simulink con traj_id = 8 (traj_select), come le altre traiettorie.
+%   Si usa da Simulink con traj_id = 9 (traj_select), come le altre traiettorie.
 %   Dopo la prova: salva_dati_kf e datiKFProcessing (scripts/control/lqg).
 %
 %   Parte e finisce FERMA al centro c = (0.127, 0.127) (configurazione home, angoli 0),
