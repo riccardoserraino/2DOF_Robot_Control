@@ -113,6 +113,7 @@ if op.save && ~isempty(folder)
     fprintf(fid, '%s', txt);
     fclose(fid);
     for k = 1:numel(hf)
+        if ~isgraphics(hf{k}), continue, end   % closed by the user
         nm = ['compare_' regexprep(get(hf{k}, 'Name'), '[^A-Za-z0-9]+', '_')];
         try
             print(hf{k}, fullfile(out, [nm '.png']), '-dpng', '-r130');

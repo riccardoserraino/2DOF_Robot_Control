@@ -13,7 +13,7 @@ setup                                     % answer c
 ff_on = 1; fc_on = 1; d_amp_3165 = 0; d_amp_3166 = 0; run_label = '';
 root = fileparts(which('setup'));
 fl = @(t) fullfile(root, 'data', 'lab', [t '.mat']);
-m  = 'CNC_pp_obs';
+mdl = 'CNC_pp_obs';
 T  = struct();                            % tags of the saved runs, by label
 
 %% 1. Design: set wn, zeta, ifac, observer in pole_place.m (section 1), then run this section
@@ -24,16 +24,16 @@ ff_on = 1; fc_on = 1; d_amp_3165 = 0; d_amp_3166 = 0;  T_ff = 0.0045;
 run_label = 'pp_final';
 
 %% 3. Build (after every change of sections 1 or 2)
-qc_build_model(m)
+qc_build_model(mdl)
 
 %% 4. Robot at home -> connect, then start
-qc_connect_model(m)
+qc_connect_model(mdl)
 
 %%
-qc_start_model(m)
+qc_start_model(mdl)
 
 %% 5. When the model has stopped (~50 s): save the run
-T.(matlab.lang.makeValidName(run_label)) = run_and_save(m);
+T.(matlab.lang.makeValidName(run_label)) = run_and_save(mdl);
 disp(T)
 
 %% 6. Analysis: edit the runs to compare (labels = run_label)
@@ -44,11 +44,11 @@ runs = R;  validate_controllers           % frequency + summary (clears runs)
 
 %% 7. Disturbance: still trajectory (10 s) with a 0.5 V step at t = 5 s, then sections 3-5
 traj = genera_traiettoria('fermo', 'durata', 10);  traj_ref = traj.dati;
-set_param(m, 'StopTime', num2str(traj.durata));
+set_param(mdl, 'StopTime', num2str(traj.durata));
 d_amp_3165 = 0.5; d_amp_3166 = 0.5;
 run_label = 'dist_pp';
 
 %% 8. Back to the final trajectory (rebuild after it)
 traj = genera_traiettoria('prova_finale');  traj_ref = traj.dati;
-set_param(m, 'StopTime', num2str(traj.durata));
+set_param(mdl, 'StopTime', num2str(traj.durata));
 d_amp_3165 = 0; d_amp_3166 = 0;

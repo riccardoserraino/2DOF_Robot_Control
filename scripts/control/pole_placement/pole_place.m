@@ -19,7 +19,7 @@
 
 % keep the lab-session variables (run list T, file helpers, switches, trajectory):
 % everything else is cleared, so every design starts from a clean workspace
-clearvars -except T fl fs root fc_on d_amp_3165 d_amp_3166 run_label traj traj_ref
+clearvars -except T fl fs root mdl ff_on fc_on d_amp_3165 d_amp_3166 run_label traj traj_ref
 clc; close all
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, 'utils'));                % pp_core.m is there

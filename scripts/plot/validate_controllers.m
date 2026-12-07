@@ -597,6 +597,7 @@ end
 
 function save_figures(h, out)
 for k = 1:numel(h)
+    if ~isgraphics(h(k)), continue, end   % closed by the user
     nm = ['validate_' regexprep(get(h(k), 'Name'), '[^A-Za-z0-9]+', '_')];
     print(h(k), fullfile(out, [nm '.png']), '-dpng', '-r130');
     savefig(h(k), fullfile(out, [nm '.fig']));

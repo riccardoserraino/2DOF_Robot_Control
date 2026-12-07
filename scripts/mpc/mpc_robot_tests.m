@@ -10,28 +10,30 @@ setup                                     % answer c (paths, parameters, test sw
 d_amp_3165 = 0; d_amp_3166 = 0; run_label = '';
 root = fileparts(which('setup'));
 fl = @(t) fullfile(root, 'data', 'lab', [t '.mat']);
-m  = 'CNC_MPC';
+mdl = 'CNC_MPC';
 T  = struct();                            % tags of the saved runs, by label
 
 %% 1. Design: set horizons and weights in scripts/mpc/prepare_mpc.m, then run this section
 run(fullfile(root, 'scripts', 'mpc', 'prepare_mpc.m'))
-set_param(m, 'StopTime', num2str(traj.t(end)));
+load_system(mdl);                           % setup does not open CNC_MPC
+set_param(mdl, 'StopTime', num2str(traj.t(end)));
+set_param(mdl, 'ExtModeTrigDuration', num2str(ceil(traj.t(end)/0.002) + 1000));   % buffer = whole run
 
 %% 2. Switches and label of the test (edit here)
 d_amp_3165 = 0; d_amp_3166 = 0;
 run_label = 'mpc_final';
 
 %% 3. Build (after every change of sections 1 or 2)
-qc_build_model(m)
+qc_build_model(mdl)
 
 %% 4. Robot at home -> connect, then start
-qc_connect_model(m)
+qc_connect_model(mdl)
 
 %%
-qc_start_model(m)
+qc_start_model(mdl)
 
 %% 5. When the model has stopped (~50 s): save the run
-T.(matlab.lang.makeValidName(run_label)) = run_and_save(m);
+T.(matlab.lang.makeValidName(run_label)) = run_and_save(mdl);
 disp(T)
 
 %% 6. Analysis: edit the runs to compare (labels = run_label)
