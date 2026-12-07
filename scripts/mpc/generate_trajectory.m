@@ -35,7 +35,8 @@ if ~any(strcmp(shape, {'triangle', 'square', 'circle'}))   % path of genera_trai
     last = ok(1);                                   % where the pen stops: tangent of the last motion
     for k = 1:numel(v), if v(k) > 1e-6, last = k; else, tg(:,k) = tg(:,last); end, end
     traj.tg = tg;  traj.nr = [-tg(2,:); tg(1,:)];  traj.seg = zeros(size(traj.t));
-    traj.shape = shape;  traj.Ts = Ts;  traj.opts = opts;  traj.fasi = g.fasi;
+    traj.shape = shape;  traj.Ts = Ts;  traj.opts = opts;
+    for fn = setdiff(fieldnames(g)', fieldnames(traj)'), traj.(fn{1}) = g.(fn{1}); end   % x, y, fasi, durata, ... as in setup.m
     return
 end
 def = struct('center', [0.127; 0.127], 'size', 0.09, 'T_seg', 4, ...
