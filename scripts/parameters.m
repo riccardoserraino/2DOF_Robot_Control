@@ -54,7 +54,7 @@ w_eps   = 0.02;       % [rad/s] width of the smooth sign (tanh); results insensi
 % Controller, observers and feedforward use *_load (the model we know).
 % The simulated motor uses *_plant, so model and "real" plant differ as on the bench: linear,
 % with k/tau of section 5 as a realistic error on the parameters, the delay Td and the ZOH of
-% the 2 ms controller (setup_tools/set_sim_plant.m). Coulomb friction off (Vc = 0): the friction
+% the 2 ms controller (ZOH, Delay, ZOH, Quantizer in the motor blocks). Coulomb friction off (Vc = 0): the friction
 % compensator is evaluated only on the robot.
 Ts_ctrl = 0.002;           % [s] sample time of the controller (ZOH at the motor input)
 use_real_plant = true;     % true -> linear part of section 5 + delay, false -> plant equal to the model
@@ -73,12 +73,12 @@ end
 Vc_3165_ff = Vc_3165_fric;   bv_3165 = 1/k_3165_load - 1/k_3165_fric;   % bv [V/(rad/s)]
 Vc_3166_ff = Vc_3166_fric;   bv_3166 = 1/k_3166_load - 1/k_3166_fric;
 
-%% 7b. Feedforward lead (setup_tools/add_ff_lead.m)
+%% 7b. Feedforward lead (blocks "traj ff lead" and "IK ff lead" of every model)
 % Feedforward and friction compensator read the reference T_ff ahead, so that the voltage reaches
 % the motor in time: T_ff = loop delay = Td_fric + ZOH of the 2 ms controller. 0 = no lead.
 if ~exist('T_ff', 'var'), T_ff = Td_fric + 0.002/2; end   % [s]
 
-%% 8. Test switches (blocks added by setup_tools/add_test_switches.m)
+%% 8. Test switches (ff_on, fc_on and disturbance blocks of the models)
 % Default values only if not set yet: a value written in the command window (ff_on = 0) is kept.
 % setup.m sets them from setup_cfg.test; run_and_save stores them in every run.
 if ~exist('ff_on', 'var'),      ff_on      = 1; end   % feedforward: 1 on, 0 off
