@@ -19,8 +19,7 @@
 
 % keep the lab-session variables (run list T, file helpers, switches, trajectory):
 % everything else is cleared, so every design starts from a clean workspace
-% (pp_over: settings of one robot run, written by pp_robot_run.m)
-clearvars -except T fl fs root fc_on d_amp_3165 d_amp_3166 run_label traj traj_ref pp_over
+clearvars -except T fl fs root fc_on d_amp_3165 d_amp_3166 run_label traj traj_ref
 clc; close all
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, 'utils'));                % pp_core.m is there
@@ -51,24 +50,6 @@ des.ifac   = 0.25;               % [-]     integral pole = ifac x zeta*wn (same 
 des.obs_factor = [2.5; 2.5];     % [-]     observer poles = obs_factor x fastest controller pole
 des.obs_pole   = [200; 200];     % [rad/s] observer poles given directly (label ...p200 of
                                  %         pp_tune); [] = use obs_factor
-
-% ---- feedforward (Model_pp_obs after tools/make_fflead_models.m; CNC_pp_obs ignores
-% ff_lead_model until the same change is made there): outside the feedback loop, so PM, Ms and wc of the
-% table below do not depend on these two lines; they change only the tracking errors ----
-ff_lead_model = 0;               % [s] the model feedforward uses the reference speed this much
-                                 %     AHEAD (0 = as the old model; 0.0045 = loop delay Td)
-ff_scale      = 0.5;             % [-] friction compensation, 0 = off, 1 = full identified
-                                 %     friction (overrides parameters.m, section 6)
-
-% ---- robot session: the run chosen in pp_robot_run.m replaces the lines above ----
-if exist('pp_over', 'var') && isstruct(pp_over)
-    des.wn = pp_over.wn;  des.zeta = pp_over.zeta;  des.ifac = pp_over.ifac;
-    des.obs_pole = pp_over.obs_pole(:);
-    ff_lead_model = pp_over.ff_lead_model;  ff_scale = pp_over.ff_scale;
-    mode = 'params';
-    fprintf('pole_place: settings of run %s (pp_robot_run)\n', pp_over.id);
-    clear pp_over                        % used once: a later manual run uses section 1
-end
 
 des.lambda = des.ifac*des.zeta*des.wn;   % [rad/s] integral pole used by pp_core:
                                          %         friction errors removed in ~4/lambda s

@@ -46,8 +46,7 @@ slx_dir     = fullfile(scripts_dir, '..', 'slx');
 addpath(this, fullfile(this, 'utils'), scripts_dir, slx_dir, fullfile(scripts_dir, 'trajectory'));   % utils: pp_core
 
 %% 1. Settings (the only lines to change)
-model_name = 'Model_pp_obs';               % simulation model in slx/ (with the feedforward
-                                           % lead block, tools/make_fflead_models.m)
+model_name = 'Model_pp_obs';               % simulation model in slx/
 path_name  = 'prova_finale';                 % path of genera_traiettoria.m (traj_ref read by the model)
 path_time  = true;                         % true : Stop Time = length of the path
                                            % false: keep the Stop Time saved in the model
