@@ -33,6 +33,7 @@ clear; clc; close all
 this = fileparts(mfilename('fullpath'));
 if isempty(this), this = fullfile(pwd, 'scripts', 'trajectory'); end
 addpath(this);
+root = fullfile(this, '..', '..');      % repository root: the paths below work from any folder
 
 %% 1. Settings
 traj_id = 7;   
@@ -47,14 +48,12 @@ stop_from_path = true;          % true : simulate exactly the whole path (Stop T
                                 %        this run only, the model is not saved)
                                 % false: keep the Stop Time saved in the model
 model_name = 'Model_pp_obs';    % Simulink model in slx/
-controller_setup = fullfile('scripts', 'control', 'pole_placement', 'pole_place.m');
+controller_setup = fullfile(root, 'scripts', 'control', 'pole_placement', 'pole_place.m');
                                 % setup script that publishes the Simulink variables;
                                 % '' = simulate with the variables already loaded
 % Assumption: phi = motor 3165, theta = motor 3166.
-% Run from the repository root so these relative paths resolve.
-this = fullfile(pwd, 'scripts', 'trajectory');
-model_file = fullfile(this, '..', '..', 'slx', [model_name '.slx']);
-run('scripts/parameters.m');    % geometry l, Vmax, Vc, *_load
+model_file = fullfile(root, 'slx', [model_name '.slx']);
+run(fullfile(root, 'scripts', 'parameters.m'));    % geometry l, Vmax, Vc, *_load
 if ~isempty(controller_setup)
     run_controller_setup(controller_setup);
 end

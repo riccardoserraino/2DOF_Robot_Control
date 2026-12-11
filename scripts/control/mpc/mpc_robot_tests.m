@@ -1,20 +1,21 @@
 %% MPC TESTS ON THE ROBOT - run one section at a time (Ctrl+Enter)
-% Same procedure as control/pid_robot_tests.m. Tests (one change at a time):
+% Same procedure as control/pid/pid_robot_tests.m. Tests (one change at a time):
 %   0  weights of prepare_mpc.m (qc, ql, r), friction feedforward on   'mpc_final'
 %   1  weights changed in prepare_mpc.m (e.g. qc / 10)                 'mpc_qc1e7' ...
 %   2  disturbance 0.5 V (section 7, setup the still path in prepare_mpc too)  'dist_mpc'
 % The path is built by prepare_mpc.m with shape = 'prova_finale' (genera_traiettoria).
 
 %% 0. Start of the session (once)
+addpath(fullfile(fileparts(matlab.desktop.editor.getActiveFilename), '..', '..'));   % scripts/ (setup.m)
 setup                                     % answer c (paths, parameters, test switches)
 d_amp_3165 = 0; d_amp_3166 = 0; run_label = '';
-root = fileparts(which('setup'));
+root = setup_info.root;                   % repository root (written by setup)
 fl = @(t) fullfile(root, 'data', 'lab', [t '.mat']);
 mdl = 'CNC_MPC';
 T  = struct();                            % tags of the saved runs, by label
 
-%% 1. Design: set horizons and weights in scripts/mpc/prepare_mpc.m, then run this section
-run(fullfile(root, 'scripts', 'mpc', 'prepare_mpc.m'))
+%% 1. Design: set horizons and weights in scripts/control/mpc/prepare_mpc.m, then run this section
+run(fullfile(root, 'scripts', 'control', 'mpc', 'prepare_mpc.m'))
 load_system(mdl);                           % setup does not open CNC_MPC
 set_param(mdl, 'StopTime', num2str(traj.t(end)));
 set_param(mdl, 'ExtModeTrigDuration', num2str(ceil(traj.t(end)/0.002) + 1000));   % buffer = whole run

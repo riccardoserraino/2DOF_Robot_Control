@@ -52,10 +52,11 @@ fprintf('peak |u| = %.2f V, mean over one period = %.1e V\n', ...
         max(abs(u)), mean(u(1:round(ms.Tp/ms.Ts))))
 fprintf('Simulink stop time = %g s\n', ms.StopTime)
 
-save('../../data/multisine_design.mat', '-struct', 'ms');     % fields saved as variables (Tp, k, ...)
+ms_file = fullfile(fileparts(mfilename('fullpath')), '..', '..', 'data', 'multisine_design.mat');
+save(ms_file, '-struct', 'ms');     % fields saved as variables (Tp, k, ...)
 
 % Remove temporaries: only ms stays in the workspace
-clear dw w_target k i ki t u n_sin w_min w_max
+clear dw w_target k i ki t u n_sin w_min w_max ms_file
 
 % In the model: Configuration Parameters > Stop time = ms.StopTime
 % Model callback (Model Properties > Callbacks > InitFcn), run from slx/:

@@ -1,5 +1,5 @@
 %% LQG TESTS ON THE ROBOT - piano prove A-E, una sezione alla volta (Ctrl+Enter)
-% Stesso schema di control/pid_robot_tests.m, ma le prove si susseguono da sole:
+% Stesso schema di control/pid/pid_robot_tests.m, ma le prove si susseguono da sole:
 %   sezione 1  PROSSIMA PROVA: chiede conferma, carica Kalman + LQR + FF, Build, Connect
 %   sezione 2  START (robot in HOME)
 %   sezione 3  FINE PROVA: salva in data/lqg/prove/LAB/LAB_<ID>[_noFF|_FF|_dist].mat, figura,
@@ -25,6 +25,7 @@ switch modo
     otherwise,  error('modo deve essere ''lab'' o ''sim''.');
 end
 fprintf('Modo %s: alla domanda di setup rispondi  %s\n', upper(modo), risposta);
+addpath(fullfile(fileparts(matlab.desktop.editor.getActiveFilename), '..', '..'));   % scripts/ (setup.m)
 setup
 assert(bdIsLoaded(mdl), 'modo = ''%s'' ma %s non e'' caricato: a setup rispondi %s.', modo, mdl, risposta);
 esterno = strcmp(modo, 'lab');

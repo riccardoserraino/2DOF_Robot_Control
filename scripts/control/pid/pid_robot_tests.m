@@ -11,9 +11,10 @@
 % Do not use start.m here: it puts back the PID gains of setup.
 
 %% 0. Start of the session (once)
+addpath(fullfile(fileparts(matlab.desktop.editor.getActiveFilename), '..', '..'));   % scripts/ (setup.m)
 setup                                     % answer c
 ff_on = 0; fc_on = 0; d_amp_3165 = 0; d_amp_3166 = 0; run_label = '';
-root = fileparts(which('setup'));
+root = setup_info.root;                   % repository root (written by setup)
 fl = @(t) fullfile(root, 'data', 'lab', [t '.mat']);
 mdl = 'CNC_pid_ff';
 T  = struct();                            % tags of the saved runs, by label

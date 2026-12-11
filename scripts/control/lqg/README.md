@@ -37,17 +37,19 @@ Data in `data/lqg/`: `kf_lab.mat` (filters and gains in use: R x20 / x10, `theta
 ## Workflow
 
 ```matlab
-% comparison with the other controllers: see the main README (setup + start)
+% test plan A-E (sim or robot): lqg_robot_tests.m, one section at a time
+% comparison with the other controllers in simulation: see the main README (setup + start)
 
-% one LQG run with its own analysis
-%   setup.m: setup_cfg.models = {'CNC_LQG'}, setup_cfg.trajectory = '...'
-setup                  % -> Build, Connect, Run of CNC_LQG.slx
-salva_prova('nota')    % data/lqg/prove/<date>_<trajectory>_nota.mat
-analizza_prova         % or analizza_prova('ultima')
+% one LQG run with its own analysis (from matlab/)
+%   scripts/setup.m: setup_cfg.controllers = {'LQG'}, setup_cfg.trajectory = '...'
+run scripts/setup                      % -> Build, Connect, Run of CNC_LQG.slx
+analizza_prova                         % analysis of the run still in the workspace
+f = salvaprove('CNC_LQG', 'nota');     % saves it: data/lab/CNC_LQG_<date>_<time>_..._nota.mat
+analizza_prova(f)                      % later, from the file
 
 % new Kalman filter (only when needed)
-%   setup.m: setup_cfg.trajectory = 'raccolta_dati', models {'CNC_LQG'},
+%   scripts/setup.m: setup_cfg.trajectory = 'raccolta_dati', setup_cfg.controllers = {'LQG'},
 %   "Data Identification" blocks active, run on the robot, then:
 salva_dati_kf          % data/lqg/dati_lab_3165.mat, dati_lab_3166.mat
-datiKFProcessing       % data/lqg/kf_lab.mat  -> run setup again
+datiKFProcessing       % data/lqg/kf_lab.mat  -> run scripts/setup again
 ```

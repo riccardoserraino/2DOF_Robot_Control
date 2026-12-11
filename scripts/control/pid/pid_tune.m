@@ -4,7 +4,7 @@
 % Controller of the Simulink PID block: C(s) = Kp + Ki/s + Kd*N*s/(s + N)
 clc; close all
 here = fileparts(mfilename('fullpath'));
-run(fullfile(here, '..', 'parameters.m'));      % identified k, tau, delay, w_id
+run(fullfile(here, '..', '..', 'parameters.m'));         % identified k, tau, delay, w_id
 
 %% 1. Specifications (same for both motors)
 wc  = 30;       % crossover [rad/s], at most w_id(2): above it the model was not identified

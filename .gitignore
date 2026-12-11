@@ -37,3 +37,6 @@ data/sim/
 
 # ---- QUARC build folder used by setup.m / start.m ----
 build/
+
+# ---- report figures (scripts and output, local only) ----
+report_figures/

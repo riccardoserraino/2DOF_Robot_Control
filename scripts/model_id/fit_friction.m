@@ -3,8 +3,9 @@
 % Model: dtheta = w,  tau*dw = -w + K*(u(t - Td) - Vc*tanh(w/w_eps) - off)
 % Output-error fit with fminsearch; the residual is detrended every 2 s (integrator drift).
 clear; clc;
-run('../parameters.m');                 % k_*_load, tau_*_load, w_eps
-data_dir = '../../data/id/';
+here = fileparts(mfilename('fullpath'));          % scripts/model_id: paths work from any folder
+run(fullfile(here, '..', 'parameters.m'));            % k_*_load, tau_*_load, w_eps
+data_dir = [fullfile(here, '..', '..', 'data', 'id') filesep];
 Ts = 0.002;  Td = 0.0035;  win = 1000;  % sample time [s], input delay [s], detrend window [samples]
 opt = optimset('MaxFunEvals', 1000);
 

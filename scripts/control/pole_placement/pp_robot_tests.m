@@ -20,9 +20,10 @@
 
 %% 0. Start of the session (once)
 pp_mode = 'sim';                          % 'sim' = Model_pp_obs, 'robot' = CNC_pp_obs
+addpath(fullfile(fileparts(matlab.desktop.editor.getActiveFilename), '..', '..'));   % scripts/ (setup.m)
 setup                                     % answer s for 'sim', c for 'robot'
 ff_on = 1; fc_on = 1; d_amp_3165 = 0; d_amp_3166 = 0; run_label = '';
-root = fileparts(which('setup'));
+root = setup_info.root;                   % repository root (written by setup)
 % pp_mdl, not mdl: validate_controllers (a script) uses mdl for its own results
 if strcmp(pp_mode, 'robot'), pp_mdl = 'CNC_pp_obs'; pp_sub = 'lab';
 else,                        pp_mdl = 'Model_pp_obs'; pp_sub = 'sim'; end

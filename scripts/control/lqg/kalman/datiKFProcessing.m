@@ -161,7 +161,7 @@ for im = 1:numel(motori)
 end
 
 %% 3. Salva per Simulink e carica in workspace
-assert(~isempty(fieldnames(risultati)), 'Nessun dato trovato: lancia prima salva_prova dopo le prove.');
+assert(~isempty(fieldnames(risultati)), 'Nessun dato trovato: lancia prima salva_dati_kf dopo le prove.');
 save(file_simulink, '-struct', 'risultati');
 load(file_simulink);
 fprintf('\nSalvato %s (rifatti oggi: %s). Contiene: %s\n', file_simulink, ...

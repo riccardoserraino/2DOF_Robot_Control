@@ -1,13 +1,15 @@
 %% SETUP - prepares the three bench models (or the three simulation models) for the same run
 % It asks first: robot (CNC_*.slx) or simulation (Model_*.slx)  (setup_cfg.mode below).
-%   CNC_pid_ff.slx   PID + feedforward                (scripts/control/pid_tune.m)
+%   CNC_pid_ff.slx   PID + feedforward                (scripts/control/pid/pid_tune.m)
 %   CNC_pp_obs.slx   pole placement + Luenberger      (scripts/control/pole_placement/pole_place.m)
 %   CNC_LQG.slx      Kalman filter + LQR (LQG)        (data/lqg/kf_lab.mat, datiKFProcessing.m)
 %
-% Run it once (from any folder), then:
-%   start                      runs the three models one after the other on the robot, saves
-%                              the runs in data/lab/comparisons/<date>_<trajectory>/ and plots them
-% or run one model by hand: Build, Connect, Run of the CNC_*.slx you want.
+% Run it once: from the repository root  run scripts/setup  (or open it and press Run). The
+% *_robot_tests.m scripts of the controllers call it in their section 0. Then:
+%   start                      SIMULATION ONLY: runs the three Model_*.slx one after the other,
+%                              saves the runs in data/sim/comparisons/<date>_<trajectory>/ and
+%                              plots them
+% or on the robot: the *_robot_tests.m script of each controller (one test at a time).
 %
 % What it does
 %   1) paths of the repository
@@ -26,8 +28,8 @@
 %      delay and Coulomb friction (parameters.m).
 %   6) goes to build/, where QUARC writes the generated code
 %
-% After a run done by hand: salvaprove('CNC_xxx') (data/lab/) or, for the LQG analysis,
-% salva_prova / analizza_prova (data/lqg/prove/).
+% After a run done by hand: salvaprove('CNC_xxx') (data/lab/, scripts/setup_tools/) or, for the
+% LQG analysis, lqg_salva / analizza_prova (data/lqg/prove/).
 
 %% ===== Settings =====
 setup_cfg.trajectory   = 'prova_finale';  % genera_traiettoria('elenco'): prova_finale,
@@ -65,20 +67,18 @@ setup_cfg.models = strcat(setup_prefix, setup_cfg.controllers);
 fprintf('Mode %s: %s\n', upper(setup_cfg.mode), strjoin(setup_cfg.models, ', '));
 
 %% ===== 1) Paths =====
-setup_root = fileparts(mfilename('fullpath'));
-addpath(setup_root);
+setup_root = fileparts(fileparts(mfilename('fullpath')));       % repository root (setup is in scripts/)
 addpath(fullfile(setup_root, 'slx'));
-addpath(fullfile(setup_root, 'scripts'));                       % parameters, run_and_save, salvaprove
+addpath(fullfile(setup_root, 'scripts'));                       % setup, start, parameters
 addpath(genpath(fullfile(setup_root, 'scripts', 'trajectory')));
-addpath(genpath(fullfile(setup_root, 'scripts', 'control')));   % pid_tune, pole placement, lqg
-addpath(fullfile(setup_root, 'scripts', 'plot'));               % validate_controllers, plotter
-addpath(fullfile(setup_root, 'scripts', 'setup_tools'));
-addpath(fullfile(setup_root, 'scripts', 'compare'));
+addpath(genpath(fullfile(setup_root, 'scripts', 'control')));   % pid, pole placement, lqg, mpc
+addpath(fullfile(setup_root, 'scripts', 'plot'));               % validate_controllers, plotter, compare_controllers
+addpath(fullfile(setup_root, 'scripts', 'setup_tools'));        % run_and_save(_deferred), salvaprove, cnc_sequence
 
 %% ===== 2) Designs =====
 % (the design scripts print their tables and then setup prints a summary at the end)
 setup_des = struct();
-setup_des.CNC_pid_ff = run_design(fullfile(setup_root, 'scripts', 'control', 'pid_tune.m'));
+setup_des.CNC_pid_ff = run_design(fullfile(setup_root, 'scripts', 'control', 'pid', 'pid_tune.m'));
 setup_des.CNC_pp_obs = run_design(fullfile(setup_root, 'scripts', 'control', 'pole_placement', 'pole_place.m'));
 
 % LQG = parameters + PID gains (CNC_LQG.slx has the PID side loop too) + Kalman/LQR

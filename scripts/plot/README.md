@@ -2,12 +2,15 @@
 
 Back to the [scripts README](../README.md).
 
-This guide covers three scripts:
+This guide covers these scripts:
 
-- `../run_and_save.m` saves a run (simulation or robot) to a `.mat` file.
+- `../setup_tools/run_and_save.m` saves a run (simulation or robot) to a `.mat` file
+  (`salvaprove.m` and `run_and_save_deferred.m`, same folder, are its wrappers).
 - `validate_controllers.m` (this folder) loads saved runs and compares them (margins, KPIs).
 - `plot_runs.m` (this folder) plots errors and voltages of saved runs along the path, shape by
   shape (section 4).
+- `compare_controllers.m` (this folder) draws the same figures and tables for several
+  controllers, lap by lap (e.g. a folder of `start`, or the runs of a `*_robot_tests.m`).
 
 ---
 
@@ -31,8 +34,8 @@ before you run another design script.
 
 ### Simulation
 
-1. Run a design script so the gains are in the workspace: `control/pid_tune.m` for the PID,
-   `control/pp_design/pole_place.m` for pole placement.
+1. Run a design script so the gains are in the workspace: `control/pid/pid_tune.m` for the PID,
+   `control/pole_placement/pole_place.m` for pole placement.
 2. In the command window:
    ```matlab
    run_and_save('Model_pp_obs')     % runs sim() and saves to data/sim
@@ -49,7 +52,7 @@ before you run another design script.
 
 ### LQG on the robot (`CNC_LQG.slx`)
 
-1. Run `setup.m` (repository root) with `setup_cfg.models = {'CNC_LQG'}` or all three: it runs
+1. Run `scripts/setup.m` with `setup_cfg.models = {'CNC_LQG'}` or all three: it runs
    `pid_tune.m` (and so `parameters.m`), loads `kf3165`, `kf3166`, `klqg3165`, `klqg3166` from
    `data/lqg/kf_lab.mat` and the trajectory `traj_ref` read by the From Workspace block.
 2. Build and run `CNC_LQG.slx` on the robot, then:
@@ -69,18 +72,20 @@ names the model and adds a label at the end of the file name. It prints the row 
 
 | | PID | Pole placement | LQG |
 |---|---|---|---|
-| 1. design + trajectory | `setup.m` (runs `control/pid_tune.m`) | `setup.m` (runs `control/pole_placement/pole_place.m`) | `setup.m` (loads `data/lqg/kf_lab.mat`) |
+| 1. design + trajectory | `setup.m` (runs `control/pid/pid_tune.m`) | `setup.m` (runs `control/pole_placement/pole_place.m`) | `setup.m` (loads `data/lqg/kf_lab.mat`) |
 | 2. robot | build + run `CNC_pid_ff.slx` | build + run `CNC_pp_obs.slx` | build + run `CNC_LQG.slx` |
 | 3. save | `salvaprove('CNC_pid_ff')` | `salvaprove('CNC_pp_obs')` | `salvaprove('CNC_LQG')` |
 | type in `validate_controllers` | `'PID'` | `'PP'` | `'LQG'` |
 
-Same trajectory for every controller. The three bench runs in one go, saved and compared: `setup` then
-`start` (see the [main README](../../README.md#comparing-the-three-controllers-on-the-robot)).
+Same trajectory for every controller. On the robot use the `*_robot_tests.m` script of each
+controller. In simulation only, the three models in one go, saved and compared: `setup` (answer `s`)
+then `start` (see the [main README](../../README.md#session-setup-then-simulation-or-robot)).
 
 ### Automatic saving (optional)
 
 If the model's `StartFcn`/`StopFcn` callbacks call `run_and_save_deferred(bdroot, 'start')` and
-`run_and_save_deferred(bdroot, 'stop')`, the save happens on its own when the run stops.
+`run_and_save_deferred(bdroot, 'stop')`, the save happens on its own when the run stops (the
+callbacks add `scripts/setup_tools` to the path first).
 `run_and_save_deferred` waits up to about 20 s for the data, then calls `run_and_save`.
 Never call `run_and_save_deferred` by hand.
 

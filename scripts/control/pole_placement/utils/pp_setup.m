@@ -69,7 +69,7 @@ req.N_pid = 100;                    % [rad/s] derivative filter of the PID block
 %% 4. Run pid_tune.m and take the PID gains (only for the comparison and as start of design B)
 % It runs inside the local function read_pid_tune, so its variables do not fill your workspace.
 this_folder = fileparts(mfilename('fullpath'));            % .../pole_placement/utils
-pid_file    = fullfile(this_folder, '..', '..', 'pid_tune.m');
+pid_file    = fullfile(this_folder, '..', '..', 'pid', 'pid_tune.m');
 v = read_pid_tune(pid_file);
 
 %% 5. Build the two motor models from the plant of parameters.m

@@ -2,7 +2,8 @@
 % Compares the full model (with inductance Lm) with the simplified one
 % (Lm neglected) to justify the 2nd-order model theta/V = K/(s(tau*s+1)).
 clear; clc; close all;
-run('../parameters.m');
+here = fileparts(mfilename('fullpath'));          % scripts/model_id: paths work from any folder
+run(fullfile(here, '..', 'parameters.m'));
 
 eta  = nm*ng;                % Motor * gearbox efficiency
 Jtot = Jm_rotor + Jeq;       % Total inertia (Jm_rotor is negligible w.r.t. Jeq)

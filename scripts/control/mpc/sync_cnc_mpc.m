@@ -9,7 +9,7 @@ function sync_cnc_mpc()
 
 src  = 'Model_MPC';  dst = 'CNC_MPC';
 here = fileparts(mfilename('fullpath'));
-slx  = fullfile(here, '..', '..', 'slx');
+slx  = fullfile(here, '..', '..', '..', 'slx');
 load_system(fullfile(slx, [src '.slx']));
 open_system(fullfile(slx, [dst '.slx']));
 if getSimulinkBlockHandle([dst '/Friction FF']) ~= -1

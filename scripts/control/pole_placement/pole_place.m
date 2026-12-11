@@ -24,6 +24,7 @@ clearvars -except T fl fs root mdl ff_on fc_on d_amp_3165 d_amp_3166 d_time T_ff
 clc; close all
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, 'utils'));                % pp_core.m is there
+addpath(fullfile(here, '..', '..', 'trajectory'));   % genera_traiettoria (run without setup)
 run(fullfile(here, '..', '..', 'parameters.m'));   % motor models, limits, simulated plant
 if ~exist('ws_plant', 'var')        % Stribeck speed of the simulated plant (static friction),
     ws_plant = 0.05;                % [rad/s] read by 'motor model' blocks; missing in parameters.m
