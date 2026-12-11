@@ -18,7 +18,11 @@ S = load(file);
 r1 = get_ts(S, 'r_3165');   y1 = get_ts(S, 'y_3165');   u1 = get_ts(S, 'u_3165');
 r2 = get_ts(S, 'r_3166');   y2 = get_ts(S, 'y_3166');   u2 = get_ts(S, 'u_3166');
 [xd, t] = get_ts(S, 'xc_des');   yd = get_ts(S, 'yc_des');
-xs = get_ts(S, 'xc_sim');        ys = get_ts(S, 'yc_sim');
+if any(startsWith(fieldnames(S), 'xc_sim_'))      % simulation model
+    xs = get_ts(S, 'xc_sim');    ys = get_ts(S, 'yc_sim');
+else                                               % robot (CNC_*): measured tip
+    xs = get_ts(S, 'xc_real');   ys = get_ts(S, 'yc_real');
+end
 k  = t >= t_skip;                                   % periodic regime only
 Ts = median(diff(t));
 m  = nan(1, 7);                                     % NaN = not computable (always 7 values)

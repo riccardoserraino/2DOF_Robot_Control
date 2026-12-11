@@ -1,4 +1,0 @@
-29-Nov-2026 14:04:06  done  trajectory prova_finale
-  [Model_pid_ff] saved C:\Users\Matteo Giovanelli\Uni\Master\Year 2\Automation And Control Laboratory\2DOF_Robot_Control-riky\data\sim\comparisons\2026-11-29_14-02_prova_finale\1_Model_pid_ff_20261129_140321_7.mat
-  [Model_pp_obs] saved C:\Users\Matteo Giovanelli\Uni\Master\Year 2\Automation And Control Laboratory\2DOF_Robot_Control-riky\data\sim\comparisons\2026-11-29_14-02_prova_finale\2_Model_pp_obs_20261129_140345_7.mat
-  [Model_LQG] saved C:\Users\Matteo Giovanelli\Uni\Master\Year 2\Automation And Control Laboratory\2DOF_Robot_Control-riky\data\sim\comparisons\2026-11-29_14-02_prova_finale\3_Model_LQG_20261129_140405_7.mat

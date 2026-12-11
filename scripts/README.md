@@ -1,37 +1,29 @@
 # Scripts
 
-Where to run from: `trajectory/check_trajectory.m` from the **repository root** (`matlab/`),
-the `model_id/` scripts from **their own folder**; the `control/` scripts work from anywhere.
+Run `setup` from `matlab/` first: it adds every folder below to the path.
 
-## Workflow
-
-```mermaid
-flowchart LR
-    P[parameters.m] --> I[model_id/<br/>motor model, kinematics]
-    I --> T[trajectory/<br/>check the path]
-    T --> C[control/<br/>design a controller]
-    C --> S[Model_*.slx<br/>simulation]
-    S --> R[CNC_*.slx<br/>robot]
-    S --> V[run_and_save +<br/>plot/validate_controllers]
-    R --> V
-```
-
-1. **`parameters.m`**: every constant (datasheet, identified models, simulated plant).
-2. **`model_id/`**: how the motor model and the kinematics were obtained → [README](model_id/README.md)
-3. **`trajectory/`**: the paths, their safety check and the speed levels → [README](trajectory/README.md)
-4. **`control/`**: one folder or script per controller (see below). Each one writes its gains
-   to the workspace for the Simulink models.
-5. **Simulate, then run on the robot**, save with `run_and_save` (or its short wrapper
-   `salvaprove`) and compare with `plot/validate_controllers.m` → [README](plot/README.md)
+| folder / file | what it holds |
+|---|---|
+| `parameters.m` | every constant: datasheet, identified motor models, simulated plant |
+| [`model_id/`](model_id/README.md) | motor model, identification, kinematics, singularities, friction |
+| [`trajectory/`](trajectory/README.md) | reference paths and their joint-limit check |
+| `control/` | one folder or script per controller (table below) |
+| `setup_tools/` | helpers of `setup.m` / `start.m` (design runner, model check, robot sequence): not run by hand |
+| [`plot/`](plot/README.md) | `plot_runs`, `validate_controllers`: errors, voltages, margins of saved runs |
+| `compare/` | `compare_controllers`: same figures for several controllers |
+| `report_figures/` | scripts of the report figures |
+| `run_and_save.m`, `salvaprove.m` | save a run (simulation or robot) in `data/sim` or `data/lab` |
+| `run_and_save_deferred.m` | the same, called by the model callbacks at the stop |
 
 ## Controllers
 
 | controller | where | README |
 |---|---|---|
-| PID + feedforward | `control/pid_tune.m` | *coming* |
+| PID + feedforward | `control/pid_tune.m`, `control/pid_robot_tests.m` | – |
 | Pole placement + observer | `control/pole_placement/` | [README](control/pole_placement/README.md) |
-| LQG: Kalman filter [theta, omega, d] + LQR + feedforward | `control/lqg/` | [README](control/lqg/README.md) |
-| *next controllers (MPC, ...)* | `control/<name>/` | *add a row here* |
+| LQG | `control/lqg/` | [README](control/lqg/README.md) |
+| MPC | `control/mpc/` | – |
 
-Every controller follows the same pattern: a design script writes its variables to the
-workspace, `Model_<name>.slx` tests it in simulation, `CNC_<name>.slx` runs it on the robot.
+Same pattern for each: a design script writes the gains to the workspace, `Model_<name>.slx`
+tests them in simulation, `CNC_<name>.slx` runs them on the robot, a `*_robot_tests.m` script
+runs and saves the tests one at a time.

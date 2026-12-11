@@ -34,7 +34,7 @@
 % run files (utils/pp_metrics.m, utils/pp_laps.m), if they are still in data/sim.
 
 % keep the lab-session variables (run list T, ...) and an_over (settings given from a txt)
-clearvars -except T fl fs root fc_on d_amp_3165 d_amp_3166 run_label traj traj_ref an_over
+clearvars -except T fl fs root fc_on d_amp_3165 d_amp_3166 run_label traj traj_ref an_over pp_*
 clc; close all
 this     = fileparts(mfilename('fullpath'));                       % .../pole_placement
 addpath(fullfile(this, 'utils'), fullfile(this, '..', '..', 'trajectory'), ...

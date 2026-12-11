@@ -17,9 +17,10 @@
 % Gains, checks and Simulink variables are computed by pp_core.m, the same function used by
 % pp_tune.m: the tuned design and the final design are computed by the same code.
 
-% keep the lab-session variables (run list T, file helpers, switches, trajectory):
-% everything else is cleared, so every design starts from a clean workspace
-clearvars -except T fl fs root mdl ff_on fc_on d_amp_3165 d_amp_3166 run_label traj traj_ref
+% keep the lab-session variables (run list T, file helpers, switches, trajectory, and every
+% pp_* variable of pp_robot_tests.m): everything else is cleared, so every design starts
+% from a clean workspace
+clearvars -except T fl fs root mdl ff_on fc_on d_amp_3165 d_amp_3166 d_time T_ff run_label traj traj_ref pp_*
 clc; close all
 here = fileparts(mfilename('fullpath'));
 addpath(fullfile(here, 'utils'));                % pp_core.m is there
@@ -50,6 +51,17 @@ des.ifac   = 0.25;               % [-]     integral pole = ifac x zeta*wn (same 
 des.obs_factor = [2.5; 2.5];     % [-]     observer poles = obs_factor x fastest controller pole
 des.obs_pole   = [200; 200];     % [rad/s] observer poles given directly (label ...p200 of
                                  %         pp_tune); [] = use obs_factor
+
+% pp_robot_tests.m: the test chosen there (struct pp_des) replaces the values above.
+% Run pole_place alone (no pp_des in the workspace) and the values above are used.
+if exist('pp_des', 'var') && isstruct(pp_des)
+    mode = 'params';
+    for f_ = fieldnames(pp_des).'
+        des.(f_{1}) = pp_des.(f_{1});
+    end
+    clear f_
+    fprintf('pole_place: values of test %s (pp_robot_tests.m)\n', pp_cur.id);
+end
 
 des.lambda = des.ifac*des.zeta*des.wn;   % [rad/s] integral pole used by pp_core:
                                          %         friction errors removed in ~4/lambda s
